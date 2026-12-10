@@ -80,6 +80,41 @@ export async function apiFetch(path, options = {}) {
   return { response, data };
 }
 
+export async function downloadWithAuth(path, fallbackName = "download") {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const response = await fetch(path, { headers });
+  if (response.status === 401) {
+    clearSession();
+    window.location.replace("/");
+    throw new Error("登录已失效，请重新登录。");
+  }
+  if (!response.ok) {
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    const error = new Error(data?.error?.message || `下载失败（${response.status}）`);
+    error.code = data?.error?.code;
+    error.status = response.status;
+    throw error;
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fallbackName;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {

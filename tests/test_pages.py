@@ -10,6 +10,8 @@ import pytest
         ("/courses", 'id="course-list"'),
         ("/my-courses", 'id="enrollment-list"'),
         ("/courses/1", 'id="course-view"'),
+        ("/courses/1/materials", 'id="material-list"'),
+        ("/courses/1/questions", 'id="qa-workspace"'),
     ],
 )
 def test_pages_are_served(client, path: str, marker: str) -> None:
@@ -20,9 +22,14 @@ def test_pages_are_served(client, path: str, marker: str) -> None:
 
 
 def test_static_assets_are_served(client) -> None:
-    script = client.get("/static/common.js")
-    assert script.status_code == 200
-    assert "apiFetch" in script.text
+    for path, marker in [
+        ("/static/common.js", "apiFetch"),
+        ("/static/materials.js", "downloadWithAuth"),
+        ("/static/questions.js", "openQuestionDetail"),
+    ]:
+        script = client.get(path)
+        assert script.status_code == 200
+        assert marker in script.text
 
     stylesheet = client.get("/static/app.css")
     assert stylesheet.status_code == 200

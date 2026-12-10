@@ -49,6 +49,9 @@
   .badge-slate {
     @apply badge bg-slate-100 text-slate-600;
   }
+  .badge-sky {
+    @apply badge bg-sky-100 text-sky-700;
+  }
   .alert-error {
     @apply rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700;
   }

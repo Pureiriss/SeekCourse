@@ -37,5 +37,15 @@ def course_page(course_id: int) -> FileResponse:
     return _page("course.html")
 
 
+@router.get("/courses/{course_id}/materials")
+def materials_page(course_id: int) -> FileResponse:
+    return _page("materials.html")
+
+
+@router.get("/courses/{course_id}/questions")
+def questions_page(course_id: int) -> FileResponse:
+    return _page("questions.html")
+
+
 def mount_static(app: FastAPI) -> None:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

@@ -83,6 +83,16 @@ function enrollmentCard(enrollment) {
       "div",
       { className: "mt-auto flex flex-wrap items-center gap-2" },
       el("a", {
+        href: `/courses/${course.id}/materials`,
+        className: "btn-secondary",
+        text: "资料与笔记",
+      }),
+      el("a", {
+        href: `/courses/${course.id}/questions`,
+        className: "btn-primary",
+        text: "课程问答",
+      }),
+      el("a", {
         href: `/courses/${course.id}`,
         className: "btn-secondary",
         text: "课程详情",
