@@ -92,26 +92,32 @@ function enrollmentCard(enrollment) {
   );
 }
 
-function render(items, total) {
-  list.replaceChildren();
-  if (!items.length) {
-    list.append(
-      el("div", { className: "card md:col-span-2 text-center text-slate-500" }, "还没有选择课程。"),
-    );
-  } else {
-    for (const enrollment of items) {
-      list.append(enrollmentCard(enrollment));
-    }
-  }
+function syncPagination(total) {
   const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
   pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 条选课记录`;
   prevButton.disabled = state.page <= 1;
   nextButton.disabled = state.page >= totalPages;
 }
 
+function render(items, total) {
+  list.replaceChildren();
+  if (!items.length) {
+    list.append(
+      el("div", { className: "card md:col-span-2 text-slate-500 text-center" }, "还没有选择课程。"),
+    );
+  } else {
+    for (const enrollment of items) {
+      list.append(enrollmentCard(enrollment));
+    }
+  }
+  syncPagination(total);
+}
+
 async function loadEnrollments() {
   if (user?.role !== "student") return;
   clearError(errorBox);
+  prevButton.disabled = true;
+  nextButton.disabled = true;
   list.replaceChildren(el("div", { className: "card md:col-span-2 text-slate-500" }, "加载中…"));
   const params = new URLSearchParams({
     page: String(state.page),
@@ -123,6 +129,7 @@ async function loadEnrollments() {
     render(data.items, data.total);
   } catch (error) {
     list.replaceChildren();
+    syncPagination(state.total);
     showError(errorBox, error);
   }
 }

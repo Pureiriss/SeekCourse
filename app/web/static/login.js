@@ -60,6 +60,9 @@ loginForm.addEventListener("submit", async (event) => {
     setSession(data.access_token, data.user);
     window.location.href = "/courses";
   } catch (error) {
+    if (error.details?.length) {
+      error.message = error.details[0].message;
+    }
     showError(errorBox, error);
   } finally {
     setBusy(button, false);

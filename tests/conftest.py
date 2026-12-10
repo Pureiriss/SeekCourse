@@ -58,9 +58,17 @@ def reset_database(client):
     login_limiter.reset()
     database = get_database()
     with database.transaction() as connection, connection.cursor() as cursor:
-        cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
-        cursor.execute("TRUNCATE TABLE enrollments")
-        cursor.execute("TRUNCATE TABLE courses")
-        cursor.execute("TRUNCATE TABLE users")
-        cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
+        cursor.execute(
+            """
+            SELECT table_name
+            FROM information_schema.tables
+            WHERE table_schema = DATABASE() AND table_name <> 'schema_migrations'
+            """
+        )
+        tables = [row["table_name"] for row in cursor.fetchall()]
+        if tables:
+            cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
+            for table_name in tables:
+                cursor.execute(f"TRUNCATE TABLE `{table_name}`")
+            cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
     yield

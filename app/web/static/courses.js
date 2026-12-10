@@ -16,16 +16,19 @@ if (requireAuth()) {
 }
 
 const user = getStoredUser();
-const state = { page: 1, pageSize: 6, q: "", teacherId: "" };
+const state = { page: 1, pageSize: 6, total: 0, q: "", teacherId: "" };
 const courseList = document.getElementById("course-list");
 const errorBox = document.getElementById("error");
 const pageInfo = document.getElementById("page-info");
 const prevButton = document.getElementById("prev-page");
 const nextButton = document.getElementById("next-page");
 const teacherPanel = document.getElementById("teacher-panel");
+const myCoursesLink = document.getElementById("my-courses-link");
 
 if (user?.role === "teacher") {
   teacherPanel.classList.remove("hidden");
+} else if (user?.role === "student" && myCoursesLink) {
+  myCoursesLink.classList.remove("hidden");
 }
 
 function courseBadges(course) {
@@ -114,6 +117,13 @@ function courseCard(course) {
   );
 }
 
+function syncPagination(total) {
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 门课程`;
+  prevButton.disabled = state.page <= 1;
+  nextButton.disabled = state.page >= totalPages;
+}
+
 function renderCourses(items, total) {
   courseList.replaceChildren();
   if (!items.length) {
@@ -126,14 +136,13 @@ function renderCourses(items, total) {
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 门课程`;
-  prevButton.disabled = state.page <= 1;
-  nextButton.disabled = state.page >= totalPages;
+  syncPagination(total);
 }
 
 async function loadCourses() {
   clearError(errorBox);
+  prevButton.disabled = true;
+  nextButton.disabled = true;
   courseList.replaceChildren(el("div", { className: "card md:col-span-2 text-slate-500" }, "加载中…"));
   const params = new URLSearchParams({
     page: String(state.page),
@@ -143,9 +152,11 @@ async function loadCourses() {
   if (state.teacherId) params.set("teacher_id", state.teacherId);
   try {
     const { data } = await apiFetch(`/api/v1/courses?${params.toString()}`);
+    state.total = data.total;
     renderCourses(data.items, data.total);
   } catch (error) {
     courseList.replaceChildren();
+    syncPagination(state.total);
     showError(errorBox, error);
   }
 }
