@@ -44,3 +44,74 @@ def test_validation_error_details_use_field_prefixes(client) -> None:
         "body.username",
         "body.password",
     }
+
+
+def test_unsupported_media_type_returns_415(client) -> None:
+    response = client.post(
+        "/api/v1/auth/login",
+        content='{"username":"abc","password":"password123"}',
+        headers={"Content-Type": "text/plain"},
+    )
+    assert response.status_code == 415
+    assert response.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+
+    response = client.post(
+        "/api/v1/auth/login",
+        data={"username": "abc", "password": "password123"},
+    )
+    assert response.status_code == 415
+    assert response.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+
+    response = client.post(
+        "/api/v1/courses",
+        content='{"title":"x","capacity":1}',
+        headers={"Content-Type": "text/plain"},
+    )
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_db_helpers_consistent_snapshot_and_error_mapping(client) -> None:
+    import pymysql
+    import pytest
+
+    from app.core.db import connection, raise_database_error, transaction
+    from app.core.errors import AppError
+
+    with transaction() as conn, conn.cursor() as cursor:
+        cursor.execute("SELECT 1 AS ok")
+        assert cursor.fetchone()["ok"] == 1
+
+    with transaction(consistent_read=True) as read_conn:
+        with read_conn.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS total FROM users")
+            before = cursor.fetchone()["total"]
+
+        with connection(autocommit=True) as write_conn, write_conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO users
+                    (username, display_name, password_hash, role, created_at, updated_at)
+                VALUES ('snap_u1', '快照用户', 'hash', 'student', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))
+                """
+            )
+
+        with read_conn.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS total FROM users")
+            after = cursor.fetchone()["total"]
+        assert before == after == 0
+
+    with pytest.raises(AppError) as busy_exc:
+        raise_database_error(pymysql.err.OperationalError(1205, "lock wait"), phase="statement")
+    assert busy_exc.value.status_code == 503
+    assert busy_exc.value.code == "DB_BUSY"
+
+    with pytest.raises(AppError) as unknown_exc:
+        raise_database_error(pymysql.err.OperationalError(2013, "lost"), phase="commit")
+    assert unknown_exc.value.status_code == 503
+    assert unknown_exc.value.code == "DB_OUTCOME_UNKNOWN"
+
+    with pytest.raises(AppError) as unavail_exc:
+        raise_database_error(pymysql.err.OperationalError(2006, "gone"), phase="connect")
+    assert unavail_exc.value.status_code == 503
+    assert unavail_exc.value.code == "DB_UNAVAILABLE"

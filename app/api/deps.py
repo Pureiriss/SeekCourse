@@ -20,9 +20,18 @@ def page_query(
 
 
 def course_filters(
-    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
     teacher_id: Annotated[int | None, Query(gt=0, le=MAX_BIGINT)] = None,
 ) -> CourseFilters:
+    if q is not None:
+        q = q.strip()
+        if not 1 <= len(q) <= 100:
+            raise AppError(
+                422,
+                "VALIDATION_ERROR",
+                "请求参数无效。",
+                details=[{"field": "query.q", "message": "查询关键字须为 1-100 个字符。"}],
+            )
     return CourseFilters(q=q, teacher_id=teacher_id)
 
 

@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, TypedDict
 
+import pymysql
+
 from ..core.db import utcnow
 from ..core.errors import AppError
 from ..services.types import CourseFilters
@@ -38,8 +40,8 @@ def _filters(filters: CourseFilters) -> tuple[str, list[Any]]:
     clauses: list[str] = []
     params: list[Any] = []
     if filters.q is not None:
-        clauses.append("c.title LIKE %s")
-        params.append(f"%{_escape_like(filters.q)}%")
+        clauses.append("c.title LIKE %s ESCAPE %s")
+        params.extend((f"%{_escape_like(filters.q)}%", "\\"))
     if filters.teacher_id is not None:
         clauses.append("c.teacher_id = %s")
         params.append(filters.teacher_id)
@@ -175,8 +177,15 @@ def update_course(
 
 
 def delete_course(conn: Any, course_id: int) -> None:
-    with conn.cursor() as cursor:
-        cursor.execute("DELETE FROM courses WHERE id = %s", (course_id,))
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("DELETE FROM courses WHERE id = %s", (course_id,))
+    except pymysql.err.IntegrityError as exc:
+        if exc.args and exc.args[0] == 1451:
+            raise AppError(
+                409, "COURSE_HAS_DEPENDENCIES", "课程仍有关联的选课记录或资料。"
+            ) from exc
+        raise
 
 
 def count_enrollment_records(conn: Any, course_id: int) -> int:

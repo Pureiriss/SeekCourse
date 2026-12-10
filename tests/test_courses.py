@@ -136,6 +136,24 @@ def test_course_search_treats_wildcards_literally(client) -> None:
     assert body["total"] == 1
     assert body["items"][0]["id"] == with_backslash["id"]
 
+    response = client.get(
+        "/api/v1/courses",
+        headers=teacher["headers"],
+        params={"q": "  路径  "},
+    )
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+
+    response = client.get(
+        "/api/v1/courses",
+        headers=teacher["headers"],
+        params={"q": "   "},
+    )
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"][0]["field"] == "query.q"
+
 
 def test_update_course_revision_and_capacity(client) -> None:
     teacher = register_ok(client, role="teacher")

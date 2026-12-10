@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from fastapi import Request
+from fastapi import Request, params
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -61,9 +61,49 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     )
 
 
+def _unsupported_media_type_error(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse | None:
+    route = request.scope.get("route")
+    dependant = getattr(route, "dependant", None)
+    body_params = getattr(dependant, "body_params", None)
+    if not body_params:
+        return None
+    has_body_error = any(
+        item.get("loc") and str(item["loc"][0]) == "body" for item in exc.errors()
+    )
+    if not has_body_error:
+        return None
+
+    media_type = (
+        request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    )
+    expects_multipart = any(
+        isinstance(getattr(param, "field_info", None), (params.Form, params.File))
+        for param in body_params
+    )
+    if expects_multipart:
+        if media_type == "multipart/form-data":
+            return None
+        message = "不支持的 Content-Type，请使用 multipart/form-data。"
+    else:
+        if media_type == "application/json" or media_type.endswith("+json"):
+            return None
+        message = "不支持的 Content-Type，请使用 application/json。"
+
+    request.state.error_code = "UNSUPPORTED_MEDIA_TYPE"
+    return JSONResponse(
+        status_code=415,
+        content=error_payload(request, "UNSUPPORTED_MEDIA_TYPE", message),
+    )
+
+
 async def validation_error_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
+    unsupported = _unsupported_media_type_error(request, exc)
+    if unsupported is not None:
+        return unsupported
     request.state.error_code = "VALIDATION_ERROR"
     details: list[dict[str, str]] = []
     for item in exc.errors():
@@ -97,10 +137,22 @@ async def http_exception_handler(
     )
     request.state.error_code = code
     headers = dict(exc.headers or {})
+    if exc.status_code == 401:
+        headers.setdefault("WWW-Authenticate", "Bearer")
     return JSONResponse(
         status_code=exc.status_code,
         content=error_payload(request, code, message),
         headers=headers,
+    )
+
+
+async def database_not_configured_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    request.state.error_code = "DB_UNAVAILABLE"
+    return JSONResponse(
+        status_code=503,
+        content=error_payload(request, "DB_UNAVAILABLE", "数据库暂不可用。"),
     )
 
 
