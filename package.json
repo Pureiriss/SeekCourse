@@ -1,0 +1,11 @@
+{
+  "name": "seekcourse-web",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build:css": "tailwindcss -i ./app/web/static/input.css -o ./app/web/static/app.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

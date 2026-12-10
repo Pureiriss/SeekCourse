@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>课程详情 · SeekCourse</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body class="min-h-screen">
+    <header id="nav"></header>
+
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <div id="error" class="alert-error hidden" role="alert"></div>
+
+      <section id="course-view" class="hidden space-y-6">
+        <div class="card">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
+              <h1 id="course-title" class="text-2xl font-bold text-slate-900"></h1>
+              <p id="course-teacher" class="muted mt-1"></p>
+            </div>
+            <div id="course-badges" class="flex flex-wrap gap-2"></div>
+          </div>
+          <p id="course-description" class="mt-4 whitespace-pre-wrap text-slate-700"></p>
+          <dl class="mt-5 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            <div class="rounded-lg bg-slate-50 p-3">
+              <dt class="muted">容量</dt>
+              <dd id="course-capacity" class="mt-1 font-semibold text-slate-900"></dd>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-3">
+              <dt class="muted">已选</dt>
+              <dd id="course-enrolled" class="mt-1 font-semibold text-slate-900"></dd>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-3">
+              <dt class="muted">剩余</dt>
+              <dd id="course-remaining" class="mt-1 font-semibold text-slate-900"></dd>
+            </div>
+            <div class="rounded-lg bg-slate-50 p-3">
+              <dt class="muted">版本</dt>
+              <dd id="course-revision" class="mt-1 font-semibold text-slate-900"></dd>
+            </div>
+          </dl>
+          <p id="course-time" class="muted mt-4"></p>
+        </div>
+
+        <section id="student-actions" class="card hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">选课状态</h2>
+              <p id="student-status" class="muted mt-1"></p>
+            </div>
+            <div class="flex gap-2">
+              <button id="enroll-button" class="btn-primary hidden" type="button">选课</button>
+              <button id="withdraw-button" class="btn-danger hidden" type="button">退课</button>
+              <a id="my-courses-link" class="btn-secondary" href="/my-courses">我的课程</a>
+            </div>
+          </div>
+        </section>
+
+        <section id="teacher-actions" class="hidden grid gap-6 lg:grid-cols-2">
+          <form id="edit-form" class="card space-y-4">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">编辑课程</h2>
+              <p class="muted mt-1">保存时自动提交当前版本号，避免覆盖他人修改。</p>
+            </div>
+            <div>
+              <label class="label" for="edit-title">课程名称</label>
+              <input id="edit-title" class="field" maxlength="100" required />
+            </div>
+            <div>
+              <label class="label" for="edit-capacity">容量</label>
+              <input id="edit-capacity" class="field" type="number" min="1" max="500" required />
+            </div>
+            <div>
+              <label class="label" for="edit-description">简介</label>
+              <textarea id="edit-description" class="field" rows="4" maxlength="2000"></textarea>
+            </div>
+            <button id="edit-submit" class="btn-primary" type="submit">保存修改</button>
+          </form>
+
+          <div class="card space-y-4">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">课程统计</h2>
+              <p class="muted mt-1">实时统计选课记录与公共资料数量。</p>
+            </div>
+            <dl class="grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-lg bg-slate-50 p-3">
+                <dt class="muted">选课记录</dt>
+                <dd id="stats-enrollments" class="mt-1 text-xl font-semibold text-slate-900">-</dd>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-3">
+                <dt class="muted">公共资料</dt>
+                <dd id="stats-materials" class="mt-1 text-xl font-semibold text-slate-900">-</dd>
+              </div>
+            </dl>
+            <button id="refresh-stats" class="btn-secondary" type="button">刷新统计</button>
+            <hr class="border-slate-200" />
+            <button id="delete-course" class="btn-danger" type="button">删除课程</button>
+            <p class="muted">存在选课记录或资料时无法删除课程。</p>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/static/course.js"></script>
+  </body>
+</html>
