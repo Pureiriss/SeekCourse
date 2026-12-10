@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS material_chunks (
     text TEXT NOT NULL,
     embedding VECTOR(512) NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_material_chunks_material_ordinal (material_id, ordinal),
+    -- SeekDB 1.4.1 hits internal error 4016 on parent DELETE when a child table combines
+    -- a VECTOR INDEX, FK ON DELETE CASCADE, and a secondary index led by the FK column.
+    UNIQUE KEY uq_material_chunks_ordinal_material (ordinal, material_id),
     VECTOR INDEX idx_material_chunks_embedding (embedding) WITH (distance=l2, type=hnsw),
     CONSTRAINT fk_material_chunks_material FOREIGN KEY (material_id) REFERENCES materials (id) ON DELETE CASCADE,
     CONSTRAINT chk_material_chunks_ordinal CHECK (ordinal >= 0),
