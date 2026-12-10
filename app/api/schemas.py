@@ -204,6 +204,56 @@ class CourseStats(BaseModel):
     public_material_count: int
 
 
+class Material(BaseModel):
+    id: ID
+    course_id: ID
+    owner_id: ID
+    visibility: Literal["public", "private"]
+    title: str
+    filename: str
+    media_type: str
+    size_bytes: int
+    revision: int
+    created_at: Time
+    updated_at: Time
+
+
+class AskIn(StrictModel):
+    question: str
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, value: str) -> str:
+        normalized = value.strip()
+        if not 1 <= len(normalized) <= 1000:
+            raise ValueError("问题长度须为 1-1000 个字符。")
+        return normalized
+
+
+class Citation(BaseModel):
+    n: int
+    course_id: ID
+    material_id: ID
+    chunk_id: ID
+    title: str
+    visibility: Literal["public", "private"]
+    page_number: int | None
+
+
+class QAListItem(BaseModel):
+    id: ID
+    course_id: ID
+    question: str
+    status: Literal["answered", "no_context"]
+    created_at: Time
+
+
+class QA(QAListItem):
+    answer: str
+    model: str | None
+    citations: list[Citation]
+
+
 class Health(BaseModel):
     status: Literal["ok", "unavailable"]
 
