@@ -8,8 +8,7 @@ from ..repositories import courses, enrollments
 
 
 def require_course_access(conn: Any, actor: Actor, course_id: int) -> int | None:
-    student_id = actor.user_id if actor.role == "student" else 0
-    row = courses.get_course(conn, course_id, student_id)
+    row = courses.find_course_owner(conn, course_id)
     if row is None:
         raise AppError(404, "COURSE_NOT_FOUND", "课程不存在。")
     if actor.role == "teacher":

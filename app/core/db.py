@@ -129,7 +129,7 @@ class Database:
                 with connection.cursor() as cursor:
                     if consistent_read:
                         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-                        cursor.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT")
+                        cursor.execute("START TRANSACTION READ ONLY, WITH CONSISTENT SNAPSHOT")
                     else:
                         cursor.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
                         cursor.execute("START TRANSACTION")
@@ -181,3 +181,21 @@ def get_database() -> Database:
     if _database is None:
         raise DatabaseNotConfigured("SeekDB runtime has not been configured")
     return _database
+
+
+@contextmanager
+def connection(
+    database: str | None = None,
+    *,
+    autocommit: bool = False,
+) -> Iterator[pymysql.connections.Connection]:
+    """Acquire a short-lived PyMySQL connection from the active database runtime."""
+    with get_database().connection(database=database, autocommit=autocommit) as conn:
+        yield conn
+
+
+@contextmanager
+def transaction(*, consistent_read: bool = False) -> Iterator[pymysql.connections.Connection]:
+    """Open a transaction on the active database runtime."""
+    with get_database().transaction(consistent_read=consistent_read) as conn:
+        yield conn

@@ -1,10 +1,23 @@
 from __future__ import annotations
 
-from typing import Any
+from datetime import datetime
+from typing import Any, TypedDict
 
 from ..core.db import utcnow
 from ..core.errors import AppError
 from ..services.types import CourseFilters
+
+
+class CourseRow(TypedDict):
+    id: int
+    teacher_id: int
+    title: str
+    description: str
+    capacity: int
+    enrolled_count: int
+    revision: int
+    created_at: datetime
+    updated_at: datetime
 
 _COURSE_SELECT = """
 SELECT c.id, c.teacher_id, c.title, c.description, c.capacity, c.enrolled_count,
@@ -35,7 +48,7 @@ def _filters(filters: CourseFilters) -> tuple[str, list[Any]]:
     return " WHERE " + " AND ".join(clauses), params
 
 
-def lock_course(conn: Any, course_id: int) -> dict[str, Any]:
+def lock_course(conn: Any, course_id: int) -> CourseRow:
     with conn.cursor() as cursor:
         cursor.execute(
             """
@@ -51,6 +64,15 @@ def lock_course(conn: Any, course_id: int) -> dict[str, Any]:
     if row is None:
         raise AppError(404, "COURSE_NOT_FOUND", "课程不存在。")
     return row
+
+
+def find_course_owner(conn: Any, course_id: int) -> dict[str, Any] | None:
+    with conn.cursor() as cursor:
+        cursor.execute(
+            "SELECT id, teacher_id FROM courses WHERE id = %s",
+            (course_id,),
+        )
+        return cursor.fetchone()
 
 
 def find_by_teacher_title(

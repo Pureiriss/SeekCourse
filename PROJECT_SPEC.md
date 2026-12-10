@@ -290,8 +290,8 @@ Location: /api/v1/courses/12/questions/35
 | --- | --- | --- |
 | `core/db.py` | `connection() -> ContextManager[Connection]` | 获取并释放短生命周期连接。 |
 | `core/db.py` | `transaction(*, consistent_read: bool = False) -> ContextManager[Connection]` | 普通写事务使用 READ COMMITTED，一致性读取使用显式的只读一致性快照。退出时集中提交、回滚及映射数据库错误。 |
-| `core/security.py` | `get_current_actor(token: str) -> Actor` | 验签并查询用户角色。 |
-| `core/security.py` | `hash_password(password: str) -> str`、`verify_password(password: str, encoded: str) -> bool` | 生成和验证密码哈希。账号不存在时使用固定的伪哈希执行校验。 |
+| `core/security.py` | `get_current_actor(...) -> Actor` | 验签并查询用户角色。 |
+| `core/security.py` | `hash_password(password: str) -> str`、`verify_password(value: str, encoded: str) -> bool` | 生成和验证密码哈希。账号不存在时使用固定的伪哈希执行校验。 |
 | `core/security.py` | `issue_access_token(user_id: int) -> str` | 按认证契约签发令牌。 |
 | `repositories/courses.py` | `lock_course(conn: Connection, course_id: int) -> CourseRow` | `SELECT ... FOR UPDATE`，不存在时抛出 `COURSE_NOT_FOUND`。`CourseRow` 对应表字段。 |
 | `repositories/enrollments.py` | `find_enrollment_id(conn: Connection, course_id: int, student_id: int) -> int \| None` | 获取当前选课实例，供选退课、资料和问答事务共享。 |
@@ -317,6 +317,33 @@ Location: /api/v1/courses/12/questions/35
 | `health.py` | `liveness() -> Health`、`readiness() -> Health` |
 
 读取带授权的对象及下载内容时，应在同一 SQL 或同一读快照内完成授权和数据读取。仓储函数不得返回未经授权的文件字节或分块给路由。`None` 仅在内部表示某个更新字段被省略，HTTP 明确传入 `null` 时仍按第 4 节拒绝。
+
+### 5.3 两人开发的跨模块契约
+
+以下契约是 A、B 并行开发时必须共同遵循的接口。类型和函数名不得在各自模块中另行定义一份相似实现；需要调整时，先修改本规范并同步双方分支。
+
+| 契约 | 负责人 | 定义与调用规则 |
+| --- | --- | --- |
+| `Actor` | A | 定义在 `app/core/security.py` 或 `app/core/models.py`，为不可变类型，字段为 `user_id: int` 和 `role: Literal["teacher", "student"]`。认证依赖 `get_current_actor(...) -> Actor` 从有效令牌解析用户 ID，并从 `users` 表读取角色。路由通过 FastAPI `Depends(get_current_actor)` 获得 `Actor`，业务服务不得接收未经认证的用户 ID 来代替身份。 |
+| `transaction()` | A | 定义在 `app/core/db.py`，签名为 `transaction(*, consistent_read: bool = False) -> ContextManager[Connection]`。进入时提供一个请求专用的 PyMySQL 连接；正常退出时提交，异常退出时回滚，所有路径均关闭连接。`consistent_read=True` 建立只读一致性快照。调用方不得在上下文结束后继续使用连接。 |
+| `require_course_access(...)` | B | 定义在 `app/services/access.py`，签名为 `require_course_access(conn: Connection, actor: Actor, course_id: int) -> int \| None`。教师仅在 `courses.teacher_id == actor.user_id` 时通过并返回 `None`；学生仅在存在匹配的 `enrollments` 记录时通过，并返回该记录的 `enrollments.id`。课程不存在抛出 `404 COURSE_NOT_FOUND`；课程存在但角色或归属不允许访问时按第 4 节权限语义抛出错误。若调用方正在执行写操作，必须先锁定课程行，再用同一连接调用本函数。A 已提供初始基线实现，B 可按资料与问答流程复核并维护。 |
+| `find_enrollment_id(...)` | A | 定义在 `app/repositories/enrollments.py`，签名为 `find_enrollment_id(conn: Connection, course_id: int, student_id: int) -> int \| None`。只查该学生和课程的当前记录。A 的选课、退课服务和 B 的权限服务共用此查询语义。 |
+| `lock_course(...)` | A | 定义在 `app/repositories/courses.py`，签名为 `lock_course(conn: Connection, course_id: int) -> CourseRow`，使用 `SELECT ... FOR UPDATE`。A、B 涉及该课程的选课、退课、资料写入或问答发布复核时，都先在当前事务中调用它。 |
+| 路由挂载 | A | B 在 `app/api/materials.py` 和 `app/api/questions.py` 分别导出 `router`。A 在 `app/main.py` 将它们挂载到 `/api/v1`。B 不直接修改 `app/main.py`，需要新增路由时提交模块并在 PR 中列出待挂载对象。 |
+| 演示数据 | A | A 在 `scripts/seed_demo.py` 提供至少一位教师、一位学生、一门课程，以及一条有效选课记录。第二位学生通过注册接口创建，用于验证学生间私有资料隔离。B 使用演示账号和课程联调。测试和服务逻辑不得假定数据库自增 ID 固定，须通过用户名、课程标题或选课查询取得 ID。 |
+| 迁移依赖 | A、B | A 维护 `migrations/001_core.sql`，创建 `users`、`courses`、`enrollments`。B 维护 `migrations/002_knowledge.sql`，创建 `materials`、`material_chunks`、`qa_logs`。第二个迁移依赖第一个迁移完成，初始化程序按编号顺序执行。 |
+
+B 的 `require_course_access()` 在调用服务的事务连接内运行。资料上传、修改、删除在解析和向量生成之后重新锁课并复核当前身份和选课记录，防止处理期间退课的旧请求写入资料。问答在调用模型前后分别使用规范第 3.3 节定义的授权和来源复核流程。
+
+### 5.4 文件所有权与集成边界
+
+| 成员 | 独立维护的文件 | 对外提供或消费的内容 |
+| --- | --- | --- |
+| A | `app/core/`、账号/课程/选课 API、services、repositories、`migrations/001_core.sql`、`scripts/seed_demo.py`、基础页面（登录/课程目录/我的课程/课程详情） | 提供 `Actor`、`get_current_actor`、`transaction`、`connection`、`lock_course`、`find_enrollment_id` 和可重复的演示数据。 |
+| B | `app/api/materials.py`、`app/api/questions.py`、资料/问答 services、repositories、`app/services/access.py`、文件与 Embedding 模块、`migrations/002_knowledge.sql`、资料及问答页面（`materials`、`questions`） | 消费 A 的认证、事务和课程表契约；导出两个 `router`；负责资料权限与 RAG 的完整流程，并在集成时补充 `app/web/` 中的资料/问答入口及路由。 |
+| 共同评审 | `PROJECT_SPEC.md`、`app/web/routes.py`、依赖和迁移执行顺序 | 任一共享接口、数据库字段或错误语义变更必须同步更新本文件和对应实现。 |
+
+`app/main.py` 由 A 独占维护以避免并行冲突。A 集成 B 的路由时应加入 `from .api import materials, questions`，并分别调用 `app.include_router(..., prefix="/api/v1")`。A 完成演示种子后通知 B 使用的用户名和课程标题；不得把真实账号密码、JWT 密钥或真实 API 密钥写入 Git（演示脚本仅可使用公开占位口令）。
 
 ## 6. 页面、运行与维护约定
 
@@ -392,5 +419,5 @@ Location: /api/v1/courses/12/questions/35
 - 提交标题使用 `<type>(<scope>): <中文短句>`，type 使用 `feat`、`fix`、`docs`、`refactor`、`test`、`chore`。例如 `feat(courses): 实现容量事务选课`。一次提交聚焦一个可审阅目标，不提交 `.env`、数据目录、模型缓存、令牌或密钥。
 - 合并前执行相关格式检查和模块验证，保证应用启动。SQL 或接口发生变化时，同一变更必须更新迁移、接口说明及关联验收用例。未经评审的规范变更不能作为修改实现的依据。
 - PR 描述包含需求编号、行为变化、关联迁移、验证方式和已知限制。另一位成员检查事务边界、授权范围、参数化 SQL、错误契约和测试结果后批准合并。
-- 避免两人同时修改同一文件。A 负责 `app/core/`、账号课程选课路由服务仓储和 `migrations/001_core.sql`。B 负责资料与问答路由服务仓储、页面和 `migrations/002_knowledge.sql`。`app/main.py` 由 A 维护，模块注册变更通过 PR 沟通。共享契约更新由提出方同时调整本文档并通知对方。
+- 避免两人同时修改同一文件。文件所有权、共享函数签名、迁移和演示数据责任按第 5.3、5.4 节执行。共享契约更新由提出方同时调整本文档并通知对方。
 - 合并使用普通合并提交，保留双方提交历史。出现冲突由目标文件负责人解决，另一人复核。不要用强推覆盖对方提交。

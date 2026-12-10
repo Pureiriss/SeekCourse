@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 import jwt
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header
 from pwdlib import PasswordHash
 from pwdlib.exceptions import HashVerificationError, UnknownHashError
 
@@ -71,7 +71,6 @@ def _decode_token(token: str) -> int:
 
 
 def get_current_actor(
-    request: Request,
     authorization: Annotated[str | None, Header()] = None,
 ) -> Actor:
     if not authorization or not authorization.startswith("Bearer "):
