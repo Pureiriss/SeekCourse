@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import Depends, Header, Path, Query, Request
+
+from ..api.schemas import MAX_BIGINT, MAX_REVISION
+from ..core.errors import AppError
+from ..core.ratelimit import login_limiter
+from ..services.types import CourseFilters, PageQuery
+
+IDPath = Annotated[int, Path(gt=0, le=MAX_BIGINT)]
+
+
+def page_query(
+    page: Annotated[int, Query(ge=1, le=10000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> PageQuery:
+    return PageQuery(page=page, page_size=page_size)
+
+
+def course_filters(
+    q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    teacher_id: Annotated[int | None, Query(gt=0, le=MAX_BIGINT)] = None,
+) -> CourseFilters:
+    return CourseFilters(q=q, teacher_id=teacher_id)
+
+
+def expected_revision(
+    x_expected_revision: Annotated[
+        int | None, Header(alias="X-Expected-Revision", ge=1, le=MAX_REVISION)
+    ] = None,
+) -> int:
+    if x_expected_revision is None:
+        raise AppError(428, "REVISION_REQUIRED", "缺少 X-Expected-Revision 请求头。")
+    return x_expected_revision
+
+
+def login_rate_limit(request: Request) -> None:
+    client_host = request.client.host if request.client else "unknown"
+    retry_after = login_limiter.check(client_host)
+    if retry_after is not None:
+        raise AppError(
+            429,
+            "RATE_LIMITED",
+            "登录尝试过于频繁，请稍后再试。",
+            headers={"Retry-After": str(max(1, int(retry_after + 0.999)))},
+        )
+
+
+PageQueryDep = Annotated[PageQuery, Depends(page_query)]
+CourseFiltersDep = Annotated[CourseFilters, Depends(course_filters)]
+ExpectedRevision = Annotated[int, Depends(expected_revision)]
+LoginRateLimit = Annotated[None, Depends(login_rate_limit)]
