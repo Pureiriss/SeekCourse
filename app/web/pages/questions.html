@@ -9,10 +9,10 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 id="page-title" class="text-2xl font-bold text-slate-900">课程智能问答</h1>
+          <h1 id="page-title" class="page-h1">课程智能问答</h1>
           <p id="page-subtitle" class="muted mt-1">加载课程信息…</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -26,12 +26,12 @@
         课程智能问答仅面向本课已选学生开放。教师请在资料页面管理课程公共资料。
       </div>
 
-      <section id="qa-workspace" class="hidden grid gap-6 lg:grid-cols-2">
+      <section id="qa-workspace" class="hidden grid gap-6 lg:grid-qa">
         <div class="space-y-6">
           <form id="ask-form" class="card space-y-4">
             <div>
-              <h2 class="text-lg font-semibold text-slate-900">发起提问</h2>
-              <p class="muted mt-1">系统仅从本课程公共课件与你的个人笔记中检索上下文。</p>
+              <h2 class="section-h2">发起提问</h2>
+              <p class="muted mt-1">仅从本课程授权公共课件与个人私有笔记中检索相关段落。</p>
             </div>
             <div>
               <label class="label" for="question-input">问题内容</label>
@@ -51,17 +51,17 @@
           </form>
 
           <section id="answer-card" class="card hidden space-y-4">
-            <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0">
-                <h2 class="text-lg font-semibold text-slate-900">回答详情</h2>
+                <h2 class="section-h2">回答详情</h2>
                 <p id="answer-question" class="muted mt-1"></p>
               </div>
-              <div id="answer-badges" class="flex flex-wrap gap-2"></div>
+              <div id="answer-badges" class="flex flex-wrap gap-3"></div>
             </div>
-            <p id="answer-body" class="whitespace-pre-wrap text-sm text-slate-700"></p>
-            <p id="answer-meta" class="muted"></p>
-            <div id="citations-wrap" class="hidden space-y-2">
-              <h3 class="text-sm font-semibold text-slate-900">引用来源</h3>
+            <p id="answer-body" class="body-copy whitespace-pre-wrap"></p>
+            <p id="answer-meta" class="muted tabular-nums"></p>
+            <div id="citations-wrap" class="hidden row-divider space-y-3">
+              <h3 class="section-h2">引用来源</h3>
               <ul id="citations-list" class="space-y-2"></ul>
             </div>
           </section>
@@ -70,15 +70,15 @@
         <div class="card space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-lg font-semibold text-slate-900">当前选课问答历史</h2>
-              <p class="muted mt-1">退课并重新选课后将从新选课记录开始记录。</p>
+              <h2 class="section-h2">本次选课问答历史</h2>
+              <p class="muted mt-1">退课重选后将从新选课记录开始维护。</p>
             </div>
             <button id="refresh-history" class="btn-secondary" type="button">刷新</button>
           </div>
-          <div id="history-list" class="space-y-3"></div>
-          <nav class="flex items-center justify-between" aria-label="分页">
+          <div id="history-list"></div>
+          <nav class="flex items-center justify-between row-divider" aria-label="分页">
             <button id="prev-page" class="btn-secondary" type="button">上一页</button>
-            <span id="page-info" class="muted"></span>
+            <span id="page-info" class="muted tabular-nums"></span>
             <button id="next-page" class="btn-secondary" type="button">下一页</button>
           </nav>
         </div>

@@ -9,13 +9,13 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold text-slate-900">我的课程</h1>
-          <p class="muted mt-1">查看已选课程并进入课程详情。</p>
+          <h1 class="page-h1">我的课程</h1>
+          <p class="muted mt-1">快速进入已选课程的资料库、个人笔记与课程问答。</p>
         </div>
-        <a class="btn-secondary" href="/courses">课程目录</a>
+        <a class="btn-secondary" href="/courses">浏览全部课程</a>
       </div>
 
       <div id="error" class="alert-error hidden" role="alert"></div>
@@ -27,7 +27,7 @@
 
       <nav class="flex items-center justify-between" aria-label="分页">
         <button id="prev-page" class="btn-secondary" type="button">上一页</button>
-        <span id="page-info" class="muted"></span>
+        <span id="page-info" class="muted tabular-nums"></span>
         <button id="next-page" class="btn-secondary" type="button">下一页</button>
       </nav>
     </main>

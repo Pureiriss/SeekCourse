@@ -80,15 +80,15 @@ function renderQA(qa) {
       const pageLabel = cit.page_number ? `第 ${cit.page_number} 页` : "全文";
       const link = el("a", {
         href: `/courses/${courseId}/materials?material_id=${cit.material_id}`,
-        className: "nav-link",
+        className: "citation-link",
         text: `[${cit.n}] ${cit.title}（${kind}，${pageLabel}）`,
       });
       citationsList.append(
         el(
           "li",
-          { className: "rounded-lg bg-slate-50 p-3 flex items-center justify-between gap-2" },
+          { className: "citation-row" },
           link,
-          badge(`分块 ${cit.chunk_id}`, "slate"),
+          el("span", { className: "muted tabular-nums", text: `分块 ${cit.chunk_id}` }),
         ),
       );
     }
@@ -127,7 +127,7 @@ function renderHistory(items, total) {
   historyList.replaceChildren();
   if (!items.length) {
     historyList.append(
-      el("div", { className: "rounded-lg bg-slate-50 p-3 text-sm text-slate-500" }, "暂无提问记录。"),
+      el("div", { className: "surface-inset text-sm text-slate-500" }, "暂无提问记录。"),
     );
   } else {
     for (const item of items) {
@@ -135,17 +135,17 @@ function renderHistory(items, total) {
         "button",
         {
           type: "button",
-          className: "w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-left hover:bg-slate-100",
+          className: "history-row",
           onclick: () => openQuestionDetail(item.id),
         },
         el(
           "div",
-          { className: "flex items-center justify-between gap-2" },
+          { className: "flex items-center justify-between gap-3" },
           el("span", { className: "font-semibold text-slate-900 text-sm", text: item.question }),
           badge(item.status === "answered" ? "已回答" : "无资料", item.status === "answered" ? "green" : "amber"),
         ),
         el("p", {
-          className: "muted mt-1",
+          className: "muted mt-1 tabular-nums",
           text: `#${item.id} · ${formatTime(item.created_at)}`,
         }),
       );

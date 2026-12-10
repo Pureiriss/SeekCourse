@@ -9,10 +9,10 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 id="page-title" class="text-2xl font-bold text-slate-900">课程资料与笔记</h1>
+          <h1 id="page-title" class="page-h1">课程资料与笔记</h1>
           <p id="page-subtitle" class="muted mt-1">加载课程信息…</p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -26,18 +26,20 @@
 
       <section id="highlight-section" class="hidden space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-lg font-semibold text-slate-900">引用定位资料</h2>
+          <h2 class="section-h2">引用定位资料</h2>
           <button id="clear-highlight" class="btn-ghost" type="button">关闭定位</button>
         </div>
         <div id="highlight-card"></div>
       </section>
 
-      <section id="upload-panel" class="card hidden">
-        <h2 id="upload-heading" class="text-lg font-semibold text-slate-900">上传资料</h2>
-        <p id="upload-hint" class="muted mt-1">
-          支持 UTF-8 编码的 .txt、.md 以及文本型 .pdf（单文件上限 5 MiB，最多 100 页）。
-        </p>
-        <form id="upload-form" class="mt-4 grid gap-4 md:grid-cols-2">
+      <section id="upload-panel" class="card hidden space-y-4">
+        <div>
+          <h2 id="upload-heading" class="section-h2">上传资料</h2>
+          <p id="upload-hint" class="muted mt-1">
+            支持 UTF-8 编码的 .txt、.md 以及文本型 .pdf（单文件上限 5 MiB，最多 100 页）。
+          </p>
+        </div>
+        <form id="upload-form" class="grid gap-4 md:grid-cols-2">
           <div>
             <label class="label" for="upload-title">资料标题</label>
             <input id="upload-title" class="field" maxlength="120" required />
@@ -65,7 +67,7 @@
             <input id="filter-q" class="field" maxlength="100" placeholder="按标题搜索" />
           </div>
           <div>
-            <label class="label" for="filter-visibility">类型筛选</label>
+            <label class="label" for="filter-visibility">可见性筛选</label>
             <select id="filter-visibility" class="field">
               <option value="">全部可见资料</option>
               <option value="public">公共资料</option>
@@ -82,8 +84,8 @@
       <section id="edit-panel" class="card hidden space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-semibold text-slate-900">编辑资料</h2>
-            <p id="edit-meta" class="muted mt-1"></p>
+            <h2 class="section-h2">编辑资料</h2>
+            <p id="edit-meta" class="muted mt-1 tabular-nums"></p>
           </div>
           <button id="edit-cancel" class="btn-ghost" type="button">取消</button>
         </div>
@@ -109,7 +111,7 @@
 
       <nav id="pagination" class="hidden flex items-center justify-between" aria-label="分页">
         <button id="prev-page" class="btn-secondary" type="button">上一页</button>
-        <span id="page-info" class="muted"></span>
+        <span id="page-info" class="muted tabular-nums"></span>
         <button id="next-page" class="btn-secondary" type="button">下一页</button>
       </nav>
     </main>

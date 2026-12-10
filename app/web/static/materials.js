@@ -159,7 +159,7 @@ function materialCard(material, highlighted = false) {
   return el(
     "article",
     {
-      className: `card flex flex-col gap-3 ${highlighted ? "ring-2 ring-sky-500" : ""}`,
+      className: `card card-interactive flex flex-col gap-3 ${highlighted ? "card-highlight" : ""}`,
     },
     el(
       "div",
@@ -167,22 +167,26 @@ function materialCard(material, highlighted = false) {
       el(
         "div",
         { className: "min-w-0" },
-        el("h3", { className: "text-lg font-semibold text-slate-900", text: material.title }),
+        el("h3", { className: "section-h2", text: material.title }),
         el("p", {
-          className: "muted mt-1",
+          className: "muted mt-1 tabular-nums",
           text: `${material.filename} · ${formatBytes(material.size_bytes)}`,
         }),
       ),
-      el("div", { className: "flex flex-wrap justify-end gap-2" }, [
+      el("div", { className: "flex flex-wrap justify-end gap-3" }, [
         badge(isPublic ? "公共资料" : "个人笔记", isPublic ? "sky" : "green"),
         badge(`v${material.revision}`, "slate"),
       ]),
     ),
     el("p", {
-      className: "muted",
+      className: "muted tabular-nums",
       text: `ID ${material.id} · 更新于 ${formatTime(material.updated_at)}`,
     }),
-    actions,
+    el(
+      "div",
+      { className: "mt-auto flex flex-wrap items-center gap-2 row-divider" },
+      ...actions.childNodes,
+    ),
   );
 }
 

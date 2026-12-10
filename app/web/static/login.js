@@ -25,11 +25,11 @@ function setMode(mode) {
   loginForm.classList.toggle("hidden", !loginMode);
   registerForm.classList.toggle("hidden", loginMode);
   tabLogin.className = loginMode
-    ? "btn flex-1 bg-white text-slate-900 shadow-sm"
-    : "btn flex-1 text-slate-600";
+    ? "segmented-tab segmented-tab-active"
+    : "segmented-tab";
   tabRegister.className = !loginMode
-    ? "btn flex-1 bg-white text-slate-900 shadow-sm"
-    : "btn flex-1 text-slate-600";
+    ? "segmented-tab segmented-tab-active"
+    : "segmented-tab";
   clearError(errorBox);
 }
 
