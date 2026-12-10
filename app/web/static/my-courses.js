@@ -1,0 +1,149 @@
+import {
+  apiFetch,
+  badge,
+  clearError,
+  el,
+  formatTime,
+  getStoredUser,
+  renderNav,
+  requireAuth,
+  setBusy,
+  showError,
+} from "./common.js";
+
+if (requireAuth()) {
+  renderNav("my-courses");
+}
+
+const user = getStoredUser();
+const state = { page: 1, pageSize: 6, total: 0 };
+const list = document.getElementById("enrollment-list");
+const errorBox = document.getElementById("error");
+const pageInfo = document.getElementById("page-info");
+const prevButton = document.getElementById("prev-page");
+const nextButton = document.getElementById("next-page");
+
+if (user?.role !== "student") {
+  document.getElementById("teacher-notice").classList.remove("hidden");
+  list.classList.add("hidden");
+  prevButton.classList.add("hidden");
+  nextButton.classList.add("hidden");
+}
+
+function enrollmentCard(enrollment) {
+  const course = enrollment.course;
+  const withdraw = el("button", {
+    type: "button",
+    className: "btn-danger",
+    text: "退课",
+  });
+  withdraw.addEventListener("click", async () => {
+    if (!window.confirm(`确认退选《${course.title}》？`)) return;
+    clearError(errorBox);
+    setBusy(withdraw, true, "退课中…");
+    try {
+      await apiFetch(`/api/v1/courses/${course.id}/enrollment`, { method: "DELETE" });
+      await loadEnrollments();
+    } catch (error) {
+      showError(errorBox, error);
+    } finally {
+      setBusy(withdraw, false);
+    }
+  });
+
+  return el(
+    "article",
+    { className: "card flex flex-col gap-3" },
+    el(
+      "div",
+      { className: "flex items-start justify-between gap-3" },
+      el(
+        "div",
+        { className: "min-w-0" },
+        el("h2", { className: "text-lg font-semibold text-slate-900", text: course.title }),
+        el("p", {
+          className: "muted mt-1",
+          text: `教师：${course.teacher.display_name}（ID ${course.teacher.id}）`,
+        }),
+      ),
+      el("div", { className: "flex flex-wrap justify-end gap-2" }, [
+        badge("已选", "green"),
+        badge(`剩余 ${course.remaining_capacity}`, "amber"),
+      ]),
+    ),
+    el("p", {
+      className: "whitespace-pre-wrap text-sm text-slate-600",
+      text: course.description || "暂无课程简介。",
+    }),
+    el("p", {
+      className: "muted",
+      text: `选课时间 ${formatTime(enrollment.created_at)} · 容量 ${course.capacity} · 已选 ${course.enrolled_count}`,
+    }),
+    el(
+      "div",
+      { className: "mt-auto flex flex-wrap items-center gap-2" },
+      el("a", {
+        href: `/courses/${course.id}`,
+        className: "btn-secondary",
+        text: "课程详情",
+      }),
+      withdraw,
+    ),
+  );
+}
+
+function syncPagination(total) {
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 条选课记录`;
+  prevButton.disabled = state.page <= 1;
+  nextButton.disabled = state.page >= totalPages;
+}
+
+function render(items, total) {
+  list.replaceChildren();
+  if (!items.length) {
+    list.append(
+      el("div", { className: "card md:col-span-2 text-slate-500 text-center" }, "还没有选择课程。"),
+    );
+  } else {
+    for (const enrollment of items) {
+      list.append(enrollmentCard(enrollment));
+    }
+  }
+  syncPagination(total);
+}
+
+async function loadEnrollments() {
+  if (user?.role !== "student") return;
+  clearError(errorBox);
+  prevButton.disabled = true;
+  nextButton.disabled = true;
+  list.replaceChildren(el("div", { className: "card md:col-span-2 text-slate-500" }, "加载中…"));
+  const params = new URLSearchParams({
+    page: String(state.page),
+    page_size: String(state.pageSize),
+  });
+  try {
+    const { data } = await apiFetch(`/api/v1/users/me/enrollments?${params.toString()}`);
+    state.total = data.total;
+    render(data.items, data.total);
+  } catch (error) {
+    list.replaceChildren();
+    syncPagination(state.total);
+    showError(errorBox, error);
+  }
+}
+
+prevButton.addEventListener("click", () => {
+  if (state.page > 1) {
+    state.page -= 1;
+    loadEnrollments();
+  }
+});
+
+nextButton.addEventListener("click", () => {
+  state.page += 1;
+  loadEnrollments();
+});
+
+loadEnrollments();

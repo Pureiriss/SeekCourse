@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>我的课程 · SeekCourse</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body class="min-h-screen">
+    <header id="nav"></header>
+
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">我的课程</h1>
+          <p class="muted mt-1">查看已选课程并进入课程详情。</p>
+        </div>
+        <a class="btn-secondary" href="/courses">课程目录</a>
+      </div>
+
+      <div id="error" class="alert-error hidden" role="alert"></div>
+      <div id="teacher-notice" class="alert-info hidden">
+        教师账号不参与选课，请前往课程目录管理本人课程。
+      </div>
+
+      <section id="enrollment-list" class="grid gap-4 md:grid-cols-2"></section>
+
+      <nav class="flex items-center justify-between" aria-label="分页">
+        <button id="prev-page" class="btn-secondary" type="button">上一页</button>
+        <span id="page-info" class="muted"></span>
+        <button id="next-page" class="btn-secondary" type="button">下一页</button>
+      </nav>
+    </main>
+
+    <script type="module" src="/static/my-courses.js"></script>
+  </body>
+</html>

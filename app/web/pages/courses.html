@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>课程目录 · SeekCourse</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body class="min-h-screen">
+    <header id="nav"></header>
+
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900">课程目录</h1>
+          <p class="muted mt-1">浏览课程，按名称或教师筛选。</p>
+        </div>
+        <a id="my-courses-link" class="btn-secondary hidden" href="/my-courses">我的课程</a>
+      </div>
+
+      <div id="error" class="alert-error hidden" role="alert"></div>
+
+      <section id="teacher-panel" class="card hidden">
+        <h2 class="text-lg font-semibold text-slate-900">新建课程</h2>
+        <form id="create-form" class="mt-4 grid gap-4 md:grid-cols-2">
+          <div class="md:col-span-2">
+            <label class="label" for="create-title">课程名称</label>
+            <input id="create-title" class="field" maxlength="100" required />
+          </div>
+          <div>
+            <label class="label" for="create-capacity">容量</label>
+            <input id="create-capacity" class="field" type="number" min="1" max="500" value="30" required />
+          </div>
+          <div class="md:col-span-2">
+            <label class="label" for="create-description">简介</label>
+            <textarea id="create-description" class="field" rows="3" maxlength="2000"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <button id="create-submit" class="btn-primary" type="submit">创建课程</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <form id="filters" class="grid gap-4 md:grid-cols-[2fr_1fr_auto_auto] md:items-end">
+          <div>
+            <label class="label" for="filter-q">课程名称</label>
+            <input id="filter-q" class="field" maxlength="100" placeholder="包含关键字" />
+          </div>
+          <div>
+            <label class="label" for="filter-teacher">教师 ID</label>
+            <input id="filter-teacher" class="field" inputmode="numeric" placeholder="精确匹配" />
+          </div>
+          <button class="btn-primary" type="submit">筛选</button>
+          <button id="filter-reset" class="btn-secondary" type="button">重置</button>
+        </form>
+      </section>
+
+      <section id="course-list" class="grid gap-4 md:grid-cols-2"></section>
+
+      <nav class="flex items-center justify-between" aria-label="分页">
+        <button id="prev-page" class="btn-secondary" type="button">上一页</button>
+        <span id="page-info" class="muted"></span>
+        <button id="next-page" class="btn-secondary" type="button">下一页</button>
+      </nav>
+    </main>
+
+    <script type="module" src="/static/courses.js"></script>
+  </body>
+</html>
