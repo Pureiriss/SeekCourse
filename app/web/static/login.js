@@ -48,7 +48,7 @@ loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError(errorBox);
   const button = document.getElementById("login-submit");
-  setBusy(button, true, "登录中…");
+  setBusy(button, true, "正在登录…");
   try {
     const { data } = await apiFetch("/api/v1/auth/login", {
       method: "POST",
@@ -92,7 +92,7 @@ registerForm.addEventListener("submit", async (event) => {
     payload.teacher_invite_code = invite;
   }
 
-  setBusy(button, true, "注册中…");
+  setBusy(button, true, "正在创建账号…");
   try {
     await apiFetch("/api/v1/auth/register", {
       method: "POST",

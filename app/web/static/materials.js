@@ -1,6 +1,5 @@
 import {
   apiFetch,
-  badge,
   clearError,
   downloadWithAuth,
   el,
@@ -10,6 +9,7 @@ import {
   requireAuth,
   setBusy,
   showError,
+  statusIndicator,
 } from "./common.js";
 
 if (requireAuth()) {
@@ -37,6 +37,9 @@ const goQuestions = document.getElementById("go-questions");
 const uploadPanel = document.getElementById("upload-panel");
 const uploadHeading = document.getElementById("upload-heading");
 const uploadHint = document.getElementById("upload-hint");
+const uploadDropzone = document.getElementById("upload-dropzone");
+const uploadFileInput = document.getElementById("upload-file");
+const uploadFileMeta = document.getElementById("upload-file-meta");
 const filterPanel = document.getElementById("filter-panel");
 const filterVisibility = document.getElementById("filter-visibility");
 const materialList = document.getElementById("material-list");
@@ -72,8 +75,47 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function fileExtensionLabel(filename) {
+  const parts = String(filename || "").split(".");
+  const ext = parts.length > 1 ? parts.pop().toUpperCase() : "DOC";
+  return ext.slice(0, 4);
+}
+
+function fileKindClass(filename) {
+  const ext = fileExtensionLabel(filename);
+  if (ext === "PDF") return "file-kind file-kind-pdf";
+  if (ext === "MD") return "file-kind file-kind-md";
+  return "file-kind";
+}
+
 function canEdit(material) {
   return Boolean(user && String(material.owner_id) === String(user.id));
+}
+
+function updateSelectedFileMeta() {
+  const file = uploadFileInput.files?.[0];
+  uploadFileMeta.textContent = file
+    ? `已选择：${file.name}（${formatBytes(file.size)}）`
+    : "支持 .txt / .md / .pdf";
+}
+
+if (uploadDropzone && uploadFileInput) {
+  uploadFileInput.addEventListener("change", updateSelectedFileMeta);
+  uploadDropzone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    uploadDropzone.classList.add("dropzone-active");
+  });
+  uploadDropzone.addEventListener("dragleave", () => {
+    uploadDropzone.classList.remove("dropzone-active");
+  });
+  uploadDropzone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    uploadDropzone.classList.remove("dropzone-active");
+    if (event.dataTransfer?.files?.length) {
+      uploadFileInput.files = event.dataTransfer.files;
+      updateSelectedFileMeta();
+    }
+  });
 }
 
 function startEdit(material) {
@@ -96,7 +138,7 @@ function materialCard(material, highlighted = false) {
   const downloadBtn = el("button", {
     type: "button",
     className: "btn-secondary",
-    text: "下载",
+    text: "下载原件",
   });
   downloadBtn.addEventListener("click", async () => {
     clearError(errorBox);
@@ -113,7 +155,7 @@ function materialCard(material, highlighted = false) {
     }
   });
 
-  const actions = el("div", { className: "mt-auto flex flex-wrap items-center gap-2" }, downloadBtn);
+  const actionNodes = [downloadBtn];
   if (canEdit(material)) {
     const editBtn = el("button", {
       type: "button",
@@ -153,46 +195,54 @@ function materialCard(material, highlighted = false) {
         setBusy(deleteBtn, false);
       }
     });
-    actions.append(editBtn, deleteBtn);
+    actionNodes.push(editBtn, deleteBtn);
   }
 
   return el(
     "article",
     {
-      className: `card card-interactive flex flex-col gap-3 ${highlighted ? "card-highlight" : ""}`,
+      className: `sheet sheet-interactive flex flex-col gap-3 ${highlighted ? "sheet-highlight" : ""}`,
     },
     el(
       "div",
-      { className: "flex items-start justify-between gap-3" },
+      { className: "flex items-start justify-between gap-4" },
       el(
         "div",
-        { className: "min-w-0" },
-        el("h3", { className: "section-h2", text: material.title }),
-        el("p", {
-          className: "muted mt-1 tabular-nums",
-          text: `${material.filename} · ${formatBytes(material.size_bytes)}`,
+        { className: "flex items-start gap-3 min-w-0" },
+        el("div", {
+          className: fileKindClass(material.filename),
+          text: fileExtensionLabel(material.filename),
         }),
+        el(
+          "div",
+          { className: "min-w-0" },
+          el("h3", { className: "section-h2", text: material.title }),
+          el("p", {
+            className: "muted mt-1 tabular-nums",
+            text: `${material.filename} · ${formatBytes(material.size_bytes)} · ID ${material.id}`,
+          }),
+        ),
       ),
       el("div", { className: "flex flex-wrap justify-end gap-3" }, [
-        badge(isPublic ? "公共资料" : "个人笔记", isPublic ? "sky" : "green"),
-        badge(`v${material.revision}`, "slate"),
+        statusIndicator(isPublic ? "公共资料" : "个人笔记", isPublic ? "sky" : "green"),
+        statusIndicator(`v${material.revision}`, "slate"),
       ]),
     ),
-    el("p", {
-      className: "muted tabular-nums",
-      text: `ID ${material.id} · 更新于 ${formatTime(material.updated_at)}`,
-    }),
     el(
       "div",
-      { className: "mt-auto flex flex-wrap items-center gap-2 row-divider" },
-      ...actions.childNodes,
+      { className: "flex flex-wrap items-center justify-between gap-3 row-divider" },
+      el("p", {
+        className: "muted tabular-nums",
+        text: `更新于 ${formatTime(material.updated_at)}`,
+      }),
+      el("div", { className: "flex flex-wrap items-center gap-2" }, actionNodes),
     ),
   );
 }
 
 function syncPagination(total) {
   const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 份资料`;
+  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页 · 共 ${total} 份资料`;
   prevButton.disabled = state.page <= 1;
   nextButton.disabled = state.page >= totalPages;
 }
@@ -201,11 +251,7 @@ function renderMaterials(items, total) {
   materialList.replaceChildren();
   if (!items.length) {
     materialList.append(
-      el(
-        "div",
-        { className: "card md:col-span-2 text-center text-slate-500" },
-        "暂无符合条件的资料或笔记。",
-      ),
+      el("div", { className: "sheet text-center muted" }, "暂无符合条件的资料或笔记。"),
     );
   } else {
     for (const material of items) {
@@ -238,9 +284,7 @@ async function loadMaterials() {
   clearError(errorBox);
   prevButton.disabled = true;
   nextButton.disabled = true;
-  materialList.replaceChildren(
-    el("div", { className: "card md:col-span-2 text-slate-500" }, "加载中…"),
-  );
+  materialList.replaceChildren(el("div", { className: "sheet muted" }, "正在加载资料列表…"));
   const params = new URLSearchParams({
     page: String(state.page),
     page_size: String(state.pageSize),
@@ -308,8 +352,7 @@ document.getElementById("upload-form").addEventListener("submit", async (event) 
   clearError(errorBox);
   clearInfo();
   const titleInput = document.getElementById("upload-title");
-  const fileInput = document.getElementById("upload-file");
-  const file = fileInput.files?.[0];
+  const file = uploadFileInput.files?.[0];
   if (!file) {
     showError(errorBox, new Error("请选择要上传的文件。"));
     return;
@@ -319,13 +362,14 @@ document.getElementById("upload-form").addEventListener("submit", async (event) 
   formData.append("file", file);
 
   const button = document.getElementById("upload-submit");
-  setBusy(button, true, "上传处理中…");
+  setBusy(button, true, "正在解析与向量化…");
   try {
     await apiFetch(`/api/v1/courses/${courseId}/materials`, {
       method: "POST",
       body: formData,
     });
     event.target.reset();
+    updateSelectedFileMeta();
     state.page = 1;
     showInfo("资料上传并向量化完成。");
     await loadMaterials();
@@ -349,7 +393,7 @@ document.getElementById("edit-form").addEventListener("submit", async (event) =>
   }
 
   const button = document.getElementById("edit-submit");
-  setBusy(button, true, "保存中…");
+  setBusy(button, true, "正在保存…");
   try {
     const { data } = await apiFetch(
       `/api/v1/courses/${courseId}/materials/${editingMaterial.id}`,

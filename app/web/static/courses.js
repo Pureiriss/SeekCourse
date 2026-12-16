@@ -1,6 +1,6 @@
 import {
   apiFetch,
-  badge,
+  capacityMeter,
   clearError,
   el,
   formatTime,
@@ -9,6 +9,7 @@ import {
   requireAuth,
   setBusy,
   showError,
+  statusIndicator,
 } from "./common.js";
 
 if (requireAuth()) {
@@ -23,19 +24,29 @@ const pageInfo = document.getElementById("page-info");
 const prevButton = document.getElementById("prev-page");
 const nextButton = document.getElementById("next-page");
 const teacherPanel = document.getElementById("teacher-panel");
+const toggleCreate = document.getElementById("toggle-create");
+const closeCreate = document.getElementById("close-create");
 const myCoursesLink = document.getElementById("my-courses-link");
 
 if (user?.role === "teacher") {
-  teacherPanel.classList.remove("hidden");
-} else if (user?.role === "student" && myCoursesLink) {
-  myCoursesLink.classList.remove("hidden");
+  toggleCreate?.classList.remove("hidden");
+} else if (user?.role === "student") {
+  myCoursesLink?.classList.remove("hidden");
 }
 
-function courseBadges(course) {
+toggleCreate?.addEventListener("click", () => {
+  teacherPanel.classList.toggle("hidden");
+});
+
+closeCreate?.addEventListener("click", () => {
+  teacherPanel.classList.add("hidden");
+});
+
+function courseStatuses(course) {
   const items = [];
-  if (course.is_enrolled) items.push(badge("已选", "green"));
-  if (course.remaining_capacity === 0) items.push(badge("已满", "red"));
-  else items.push(badge(`剩余 ${course.remaining_capacity}`, "amber"));
+  if (course.is_enrolled) items.push(statusIndicator("已选", "green"));
+  if (course.remaining_capacity === 0) items.push(statusIndicator("名额已满", "red"));
+  else items.push(statusIndicator(`余 ${course.remaining_capacity}`, "sky"));
   return items;
 }
 
@@ -71,30 +82,33 @@ function courseCard(course) {
 
   if (user?.role === "teacher") {
     actions.append(detailsLink);
+    if (isOwner) {
+      actions.append(
+        el("a", {
+          href: `/courses/${course.id}/materials`,
+          className: "btn-ghost",
+          text: "管理课件",
+        }),
+      );
+    }
   } else if (course.is_enrolled) {
     actions.append(
       el("a", {
         href: `/courses/${course.id}/questions`,
         className: "btn-primary",
-        text: "课程问答",
+        text: "进入问答",
       }),
       detailsLink,
     );
   } else if (course.remaining_capacity <= 0) {
-    const full = el("button", {
-      type: "button",
-      className: "btn-secondary",
-      text: "名额已满",
-      disabled: "disabled",
-    });
-    actions.append(full, detailsLink);
+    actions.append(detailsLink);
   } else {
     actions.append(enrollButton(course), detailsLink);
   }
 
   return el(
     "article",
-    { className: "card card-interactive flex flex-col gap-3" },
+    { className: "sheet sheet-interactive flex flex-col gap-3" },
     el(
       "div",
       { className: "flex items-start justify-between gap-3" },
@@ -107,16 +121,21 @@ function courseCard(course) {
           text: `${course.teacher.display_name} · 教师 ID ${course.teacher.id}`,
         }),
       ),
-      el("div", { className: "flex flex-wrap justify-end gap-3" }, courseBadges(course)),
+      el("div", { className: "flex flex-wrap justify-end gap-3" }, courseStatuses(course)),
     ),
     el("p", {
       className: "body-copy whitespace-pre-wrap",
       text: course.description || "暂无课程简介。",
     }),
     el(
-      "p",
-      { className: "muted tabular-nums" },
-      `容量 ${course.capacity} · 已选 ${course.enrolled_count} · 版本 ${course.revision} · 更新于 ${formatTime(course.updated_at)}`,
+      "div",
+      { className: "space-y-2" },
+      capacityMeter(course.enrolled_count, course.capacity),
+      el(
+        "p",
+        { className: "muted tabular-nums" },
+        `已选 ${course.enrolled_count} / ${course.capacity} · 版本 ${course.revision} · 更新于 ${formatTime(course.updated_at)}`,
+      ),
     ),
     actions,
   );
@@ -124,7 +143,7 @@ function courseCard(course) {
 
 function syncPagination(total) {
   const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 门课程`;
+  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页 · 共 ${total} 门课程`;
   prevButton.disabled = state.page <= 1;
   nextButton.disabled = state.page >= totalPages;
 }
@@ -133,14 +152,13 @@ function renderCourses(items, total) {
   courseList.replaceChildren();
   if (!items.length) {
     courseList.append(
-      el("div", { className: "card md:col-span-2 text-center text-slate-500" }, "没有找到课程。"),
+      el("div", { className: "sheet md:col-span-2 text-center muted" }, "没有找到匹配的课程。"),
     );
   } else {
     for (const course of items) {
       courseList.append(courseCard(course));
     }
   }
-
   syncPagination(total);
 }
 
@@ -148,7 +166,9 @@ async function loadCourses() {
   clearError(errorBox);
   prevButton.disabled = true;
   nextButton.disabled = true;
-  courseList.replaceChildren(el("div", { className: "card md:col-span-2 text-slate-500" }, "加载中…"));
+  courseList.replaceChildren(
+    el("div", { className: "sheet md:col-span-2 muted" }, "正在加载课程目录…"),
+  );
   const params = new URLSearchParams({
     page: String(state.page),
     page_size: String(state.pageSize),
@@ -211,7 +231,7 @@ if (user?.role === "teacher") {
       description: document.getElementById("create-description").value,
       capacity: Number(document.getElementById("create-capacity").value),
     };
-    setBusy(button, true, "创建中…");
+    setBusy(button, true, "正在创建…");
     try {
       await apiFetch("/api/v1/courses", {
         method: "POST",
@@ -219,6 +239,7 @@ if (user?.role === "teacher") {
       });
       event.target.reset();
       document.getElementById("create-capacity").value = "30";
+      teacherPanel.classList.add("hidden");
       state.page = 1;
       await loadCourses();
     } catch (error) {

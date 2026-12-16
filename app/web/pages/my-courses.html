@@ -9,15 +9,17 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
-      <div class="flex flex-wrap items-end justify-between gap-4">
+    <section class="command-band">
+      <div class="container-shell flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="page-h1">我的课程</h1>
-          <p class="muted mt-1">快速进入已选课程的资料库、个人笔记与课程问答。</p>
+          <h1 class="band-h1">我的课程</h1>
+          <p class="muted-dark mt-2">进入已选课程的资料库、个人笔记与智能问答工作台。</p>
         </div>
-        <a class="btn-secondary" href="/courses">浏览全部课程</a>
+        <a class="btn-light-outline" href="/courses">浏览全部课程</a>
       </div>
+    </section>
 
+    <main class="container-shell space-y-6 py-8 enter-rise">
       <div id="error" class="alert-error hidden" role="alert"></div>
       <div id="teacher-notice" class="alert-info hidden">
         教师账号不参与选课，请前往课程目录管理本人课程。

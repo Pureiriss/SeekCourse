@@ -1,6 +1,6 @@
 import {
   apiFetch,
-  badge,
+  capacityMeter,
   clearError,
   el,
   formatTime,
@@ -9,6 +9,7 @@ import {
   requireAuth,
   setBusy,
   showError,
+  statusIndicator,
 } from "./common.js";
 
 if (requireAuth()) {
@@ -53,7 +54,7 @@ function enrollmentCard(enrollment) {
 
   return el(
     "article",
-    { className: "card card-interactive flex flex-col gap-3" },
+    { className: "sheet sheet-interactive flex flex-col gap-3" },
     el(
       "div",
       { className: "flex items-start justify-between gap-3" },
@@ -67,18 +68,23 @@ function enrollmentCard(enrollment) {
         }),
       ),
       el("div", { className: "flex flex-wrap justify-end gap-3" }, [
-        badge("已选", "green"),
-        badge(`剩余 ${course.remaining_capacity}`, "amber"),
+        statusIndicator("学习中", "green"),
+        statusIndicator(`余 ${course.remaining_capacity}`, "sky"),
       ]),
     ),
     el("p", {
       className: "body-copy whitespace-pre-wrap",
       text: course.description || "暂无课程简介。",
     }),
-    el("p", {
-      className: "muted tabular-nums",
-      text: `选课时间 ${formatTime(enrollment.created_at)} · 容量 ${course.capacity} · 已选 ${course.enrolled_count}`,
-    }),
+    el(
+      "div",
+      { className: "space-y-2" },
+      capacityMeter(course.enrolled_count, course.capacity),
+      el("p", {
+        className: "muted tabular-nums",
+        text: `选课于 ${formatTime(enrollment.created_at)} · 已选 ${course.enrolled_count} / ${course.capacity}`,
+      }),
+    ),
     el(
       "div",
       { className: "mt-auto flex flex-wrap items-center gap-2 row-divider" },
@@ -104,7 +110,7 @@ function enrollmentCard(enrollment) {
 
 function syncPagination(total) {
   const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 条选课记录`;
+  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页 · 共 ${total} 条选课记录`;
   prevButton.disabled = state.page <= 1;
   nextButton.disabled = state.page >= totalPages;
 }
@@ -113,7 +119,7 @@ function render(items, total) {
   list.replaceChildren();
   if (!items.length) {
     list.append(
-      el("div", { className: "card md:col-span-2 text-slate-500 text-center" }, "还没有选择课程。"),
+      el("div", { className: "sheet md:col-span-2 text-center muted" }, "还没有选择任何课程。"),
     );
   } else {
     for (const enrollment of items) {
@@ -128,7 +134,9 @@ async function loadEnrollments() {
   clearError(errorBox);
   prevButton.disabled = true;
   nextButton.disabled = true;
-  list.replaceChildren(el("div", { className: "card md:col-span-2 text-slate-500" }, "加载中…"));
+  list.replaceChildren(
+    el("div", { className: "sheet md:col-span-2 muted" }, "正在加载已选课程…"),
+  );
   const params = new URLSearchParams({
     page: String(state.page),
     page_size: String(state.pageSize),

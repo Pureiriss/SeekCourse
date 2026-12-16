@@ -1,6 +1,6 @@
 import {
   apiFetch,
-  badge,
+  capacityMeter,
   clearError,
   formatTime,
   getStoredUser,
@@ -8,6 +8,7 @@ import {
   requireAuth,
   setBusy,
   showError,
+  statusIndicator,
 } from "./common.js";
 
 if (requireAuth()) {
@@ -40,7 +41,7 @@ function renderCourse() {
   courseView.classList.remove("hidden");
   document.getElementById("course-title").textContent = course.title;
   document.getElementById("course-teacher").textContent =
-    `教师：${course.teacher.display_name}（ID ${course.teacher.id}）`;
+    `${course.teacher.display_name} · 教师 ID ${course.teacher.id}`;
   document.getElementById("course-description").textContent =
     course.description || "暂无课程简介。";
   document.getElementById("course-capacity").textContent = String(course.capacity);
@@ -49,18 +50,22 @@ function renderCourse() {
   document.getElementById("course-revision").textContent = String(course.revision);
   document.getElementById("course-time").textContent =
     `创建于 ${formatTime(course.created_at)} · 更新于 ${formatTime(course.updated_at)}`;
+  document
+    .getElementById("course-meter")
+    .replaceChildren(capacityMeter(course.enrolled_count, course.capacity));
 
   const badges = document.getElementById("course-badges");
   const items = [];
-  if (course.is_enrolled) items.push(badge("已选", "green"));
-  if (course.remaining_capacity === 0) items.push(badge("已满", "red"));
-  else items.push(badge(`剩余 ${course.remaining_capacity}`, "amber"));
+  if (course.is_enrolled) items.push(statusIndicator("已选", "green"));
+  if (course.remaining_capacity === 0) items.push(statusIndicator("名额已满", "red"));
+  else items.push(statusIndicator(`剩余 ${course.remaining_capacity}`, "sky"));
   badges.replaceChildren(...items);
 
   if (user?.role === "student") {
     studentActions.classList.remove("hidden");
     if (course.is_enrolled) {
-      document.getElementById("student-status").textContent = "你已选择该课程，可退课或前往我的课程。";
+      document.getElementById("student-status").textContent =
+        "你已选择该课程，可直接访问资料库和课程问答，或随时退课。";
       enrollButton.classList.add("hidden");
       withdrawButton.classList.remove("hidden");
     } else if (course.remaining_capacity === 0) {
@@ -68,7 +73,7 @@ function renderCourse() {
       enrollButton.classList.add("hidden");
       withdrawButton.classList.add("hidden");
     } else {
-      document.getElementById("student-status").textContent = "尚未选择该课程。";
+      document.getElementById("student-status").textContent = "尚未选择该课程，选课后可查看公共资料与使用问答。";
       enrollButton.classList.remove("hidden");
       enrollButton.disabled = false;
       withdrawButton.classList.add("hidden");

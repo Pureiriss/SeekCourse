@@ -141,12 +141,25 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-export function badge(text, tone = "slate") {
+export function statusIndicator(text, tone = "slate") {
   return el(
     "span",
     { className: `status-inline status-${tone}` },
     el("span", { className: "status-dot", "aria-hidden": "true" }),
     text,
+  );
+}
+
+export function capacityMeter(enrolled, capacity) {
+  const ratio = capacity > 0 ? Math.min(100, Math.round((enrolled / capacity) * 100)) : 0;
+  const isFull = enrolled >= capacity;
+  return el(
+    "div",
+    { className: "capacity-track", title: `已选 ${enrolled} / ${capacity}` },
+    el("div", {
+      className: `capacity-fill ${isFull ? "capacity-fill-full" : ""}`,
+      style: `width: ${ratio}%`,
+    }),
   );
 }
 
@@ -185,10 +198,37 @@ export function roleLabel(role) {
   return role === "teacher" ? "教师" : "学生";
 }
 
+function brandMarkSvg() {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "26");
+  svg.setAttribute("height", "26");
+  svg.setAttribute("viewBox", "0 0 26 26");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("aria-hidden", "true");
+
+  const bg = document.createElementNS(svgNS, "rect");
+  bg.setAttribute("x", "1");
+  bg.setAttribute("y", "1");
+  bg.setAttribute("width", "24");
+  bg.setAttribute("height", "24");
+  bg.setAttribute("rx", "5");
+  bg.setAttribute("fill", "#1546e6");
+
+  const spine = document.createElementNS(svgNS, "path");
+  spine.setAttribute("d", "M7 7.5h5.5v11H7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm6.5 0H19a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-5.5v-11Z");
+  spine.setAttribute("stroke", "#ffffff");
+  spine.setAttribute("stroke-width", "1.6");
+  spine.setAttribute("stroke-linejoin", "round");
+
+  svg.append(bg, spine);
+  return svg;
+}
+
 async function editProfile(active) {
   const user = getStoredUser();
   if (!user) return;
-  const nextName = window.prompt("修改昵称", user.display_name);
+  const nextName = window.prompt("修改个人昵称", user.display_name);
   if (nextName === null) return;
   try {
     const { data } = await apiFetch("/api/v1/users/me", {
@@ -202,33 +242,6 @@ async function editProfile(active) {
   }
 }
 
-function brandLogo() {
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("width", "26");
-  svg.setAttribute("height", "26");
-  svg.setAttribute("viewBox", "0 0 26 26");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("aria-hidden", "true");
-
-  const frame = document.createElementNS(svgNS, "rect");
-  frame.setAttribute("x", "1.5");
-  frame.setAttribute("y", "1.5");
-  frame.setAttribute("width", "23");
-  frame.setAttribute("height", "23");
-  frame.setAttribute("rx", "6");
-  frame.setAttribute("fill", "#1d4ed8");
-
-  const book = document.createElementNS(svgNS, "path");
-  book.setAttribute("d", "M7.5 8.5h5v9h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm6 0h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5v-9Z");
-  book.setAttribute("stroke", "#ffffff");
-  book.setAttribute("stroke-width", "1.6");
-  book.setAttribute("stroke-linejoin", "round");
-
-  svg.append(frame, book);
-  return svg;
-}
-
 export function renderNav(active = "") {
   const nav = document.getElementById("nav");
   if (!nav) return;
@@ -237,7 +250,7 @@ export function renderNav(active = "") {
   const brand = el(
     "a",
     { href: user ? "/courses" : "/", className: "brand-mark" },
-    brandLogo(),
+    brandMarkSvg(),
     "SeekCourse",
   );
 
@@ -267,14 +280,13 @@ export function renderNav(active = "") {
         title: "点击修改昵称",
         onclick: () => editProfile(active),
       },
-      `${user.display_name}`,
-      el("span", { className: "ml-1 muted", text: `· ${roleLabel(user.role)}` }),
+      `${user.display_name}（${roleLabel(user.role)}）`,
     );
     links.append(profileButton);
     links.append(
       el("button", {
         type: "button",
-        className: "btn-ghost",
+        className: "btn-ghost-dark",
         text: "退出",
         onclick: () => {
           clearSession();
@@ -290,7 +302,7 @@ export function renderNav(active = "") {
   nav.replaceChildren(
     el(
       "div",
-      { className: "mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3" },
+      { className: "container-shell flex flex-wrap items-center justify-between gap-3 py-3" },
       brand,
       links,
     ),

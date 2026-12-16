@@ -9,21 +9,29 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
-      <div class="flex flex-wrap items-end justify-between gap-4">
+    <section class="command-band">
+      <div class="container-shell flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="page-h1">课程目录</h1>
-          <p class="muted mt-1">按课程名称或授课教师检索全站课程，快速完成选课或管理。</p>
+          <h1 class="band-h1">课程目录</h1>
+          <p class="muted-dark mt-2">按名称或授课教师检索全站课程，实时查看余量并完成选课。</p>
         </div>
-        <a id="my-courses-link" class="btn-secondary hidden" href="/my-courses">我的课程</a>
+        <div class="command-band-actions">
+          <button id="toggle-create" class="btn-primary hidden" type="button">开设新课程</button>
+          <a id="my-courses-link" class="btn-light-outline hidden" href="/my-courses">进入我的课程</a>
+        </div>
       </div>
+    </section>
 
+    <main class="container-shell space-y-6 py-8 enter-rise">
       <div id="error" class="alert-error hidden" role="alert"></div>
 
-      <section id="teacher-panel" class="card hidden space-y-4">
-        <div>
-          <h2 class="section-h2">开设新课程</h2>
-          <p class="muted mt-1">创建后即可在课程详情与资料工作台上传公共课件。</p>
+      <section id="teacher-panel" class="sheet hidden space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="section-h2">开设新课程</h2>
+            <p class="muted mt-1">创建后即可进入课程详情与资料工作台上传公共课件。</p>
+          </div>
+          <button id="close-create" class="btn-ghost" type="button">收起</button>
         </div>
         <form id="create-form" class="grid gap-4 md:grid-cols-2">
           <div>
@@ -44,7 +52,7 @@
         </form>
       </section>
 
-      <section class="card">
+      <section class="sheet">
         <form id="filters" class="grid gap-4 md:grid-cols-[2fr_1fr_auto_auto] md:items-end">
           <div>
             <label class="label" for="filter-q">课程名称</label>

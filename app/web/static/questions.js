@@ -1,6 +1,5 @@
 import {
   apiFetch,
-  badge,
   clearError,
   el,
   formatTime,
@@ -9,6 +8,7 @@ import {
   requireAuth,
   setBusy,
   showError,
+  statusIndicator,
 } from "./common.js";
 
 if (requireAuth()) {
@@ -22,7 +22,7 @@ if (!match) {
 }
 const courseId = match ? match[1] : null;
 
-const state = { page: 1, pageSize: 8, total: 0 };
+const state = { page: 1, pageSize: 8, total: 0, activeQaId: null };
 let activeController = null;
 
 const errorBox = document.getElementById("error");
@@ -53,23 +53,60 @@ function resetAnswerView() {
   answerCard.classList.add("hidden");
   answerQuestion.textContent = "";
   answerBadges.replaceChildren();
-  answerBody.textContent = "";
+  answerBody.replaceChildren();
   answerMeta.textContent = "";
   citationsList.replaceChildren();
   citationsWrap.classList.add("hidden");
 }
 
+function renderAnswerBodyWithCitations(answerText, citations) {
+  const byNumber = new Map();
+  for (const cit of citations || []) {
+    byNumber.set(Number(cit.n), cit);
+  }
+  const nodes = [];
+  const pattern = /\[(\d+)\]/g;
+  let lastIndex = 0;
+  let found = pattern.exec(answerText);
+  while (found !== null) {
+    if (found.index > lastIndex) {
+      nodes.push(document.createTextNode(answerText.slice(lastIndex, found.index)));
+    }
+    const num = Number(found[1]);
+    const cit = byNumber.get(num);
+    if (cit) {
+      nodes.push(
+        el("a", {
+          href: `/courses/${courseId}/materials?material_id=${cit.material_id}`,
+          className: "cite-inline-link",
+          title: `查看来源：${cit.title}`,
+          text: `[${num}]`,
+        }),
+      );
+    } else {
+      nodes.push(document.createTextNode(found[0]));
+    }
+    lastIndex = pattern.lastIndex;
+    found = pattern.exec(answerText);
+  }
+  if (lastIndex < answerText.length) {
+    nodes.push(document.createTextNode(answerText.slice(lastIndex)));
+  }
+  answerBody.replaceChildren(...nodes);
+}
+
 function renderQA(qa) {
+  state.activeQaId = String(qa.id);
   answerCard.classList.remove("hidden");
   answerQuestion.textContent = `问题：${qa.question}`;
   const isAnswered = qa.status === "answered";
   answerBadges.replaceChildren(
-    badge(isAnswered ? "已回答" : "暂无资料", isAnswered ? "green" : "amber"),
+    statusIndicator(isAnswered ? "已回答" : "暂无资料", isAnswered ? "green" : "amber"),
   );
   if (qa.model) {
-    answerBadges.append(badge(qa.model, "slate"));
+    answerBadges.append(statusIndicator(qa.model, "sky"));
   }
-  answerBody.textContent = qa.answer;
+  renderAnswerBodyWithCitations(qa.answer || "", qa.citations);
   answerMeta.textContent = `记录 ID ${qa.id} · ${formatTime(qa.created_at)}`;
 
   citationsList.replaceChildren();
@@ -99,7 +136,7 @@ function renderQA(qa) {
 
 function syncPagination(total) {
   const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页，共 ${total} 条记录`;
+  pageInfo.textContent = `第 ${state.page} / ${totalPages} 页 · 共 ${total} 条`;
   prevButton.disabled = state.page <= 1;
   nextButton.disabled = state.page >= totalPages;
 }
@@ -113,6 +150,9 @@ async function openQuestionDetail(qaId) {
       signal: activeController.signal,
     });
     renderQA(data);
+    for (const row of historyList.querySelectorAll(".history-row")) {
+      row.classList.toggle("history-row-active", row.dataset.qaId === String(qaId));
+    }
   } catch (error) {
     if (error.name === "AbortError") return;
     if (error.code === "QA_CONTEXT_CHANGED") {
@@ -127,22 +167,31 @@ function renderHistory(items, total) {
   historyList.replaceChildren();
   if (!items.length) {
     historyList.append(
-      el("div", { className: "surface-inset text-sm text-slate-500" }, "暂无提问记录。"),
+      el("div", { className: "sheet-tint muted" }, "暂无提问记录。"),
     );
   } else {
     for (const item of items) {
+      const active = state.activeQaId && String(item.id) === state.activeQaId;
       const btn = el(
         "button",
         {
           type: "button",
-          className: "history-row",
+          dataset: { qaId: String(item.id) },
+          className: `history-row ${active ? "history-row-active" : ""}`,
           onclick: () => openQuestionDetail(item.id),
         },
         el(
           "div",
           { className: "flex items-center justify-between gap-3" },
-          el("span", { className: "font-semibold text-slate-900 text-sm", text: item.question }),
-          badge(item.status === "answered" ? "已回答" : "无资料", item.status === "answered" ? "green" : "amber"),
+          el("span", {
+            className: "body-copy",
+            style: "font-weight: 600; color: var(--ink-900);",
+            text: item.question,
+          }),
+          statusIndicator(
+            item.status === "answered" ? "已回答" : "无资料",
+            item.status === "answered" ? "green" : "amber",
+          ),
         ),
         el("p", {
           className: "muted mt-1 tabular-nums",
@@ -203,7 +252,7 @@ document.getElementById("ask-form").addEventListener("submit", async (event) => 
   clearError(errorBox);
   const input = document.getElementById("question-input");
   const button = document.getElementById("ask-submit");
-  setBusy(button, true, "检索与生成中…");
+  setBusy(button, true, "正在检索与生成…");
   try {
     const { data } = await apiFetch(`/api/v1/courses/${courseId}/questions`, {
       method: "POST",

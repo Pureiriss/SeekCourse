@@ -9,29 +9,31 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
-      <div class="flex flex-wrap items-end justify-between gap-4">
+    <section class="command-band">
+      <div class="container-shell flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 id="page-title" class="page-h1">课程智能问答</h1>
-          <p id="page-subtitle" class="muted mt-1">加载课程信息…</p>
+          <h1 id="page-title" class="band-h1">课程智能问答</h1>
+          <p id="page-subtitle" class="muted-dark mt-2">正在加载课程信息…</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <a id="back-course" class="btn-secondary" href="/courses">课程详情</a>
-          <a id="go-materials" class="btn-secondary" href="/courses">资料与笔记</a>
+        <div class="command-band-actions">
+          <a id="back-course" class="btn-light-outline" href="/courses">课程详情</a>
+          <a id="go-materials" class="btn-light-outline" href="/courses">资料与笔记</a>
         </div>
       </div>
+    </section>
 
+    <main class="container-shell space-y-6 py-8 enter-rise">
       <div id="error" class="alert-error hidden" role="alert"></div>
       <div id="role-notice" class="alert-info hidden">
         课程智能问答仅面向本课已选学生开放。教师请在资料页面管理课程公共资料。
       </div>
 
       <section id="qa-workspace" class="hidden grid gap-6 lg:grid-qa">
-        <div class="space-y-6">
-          <form id="ask-form" class="card space-y-4">
+        <div class="space-y-6 min-w-0">
+          <form id="ask-form" class="sheet space-y-4">
             <div>
-              <h2 class="section-h2">发起提问</h2>
-              <p class="muted mt-1">仅从本课程授权公共课件与个人私有笔记中检索相关段落。</p>
+              <h2 class="section-h2">向本课程知识库提问</h2>
+              <p class="muted mt-1">仅从本课程授权公共课件与你的个人笔记中检索语义片段。</p>
             </div>
             <div>
               <label class="label" for="question-input">问题内容</label>
@@ -44,34 +46,36 @@
                 required
               ></textarea>
             </div>
-            <p class="alert-info">
-              发送范围说明：提交后，你的问题以及本课程中检索到的相关公共资料与本人私有笔记片段将被发送至 DeepSeek 模型生成回答。
-            </p>
-            <button id="ask-submit" class="btn-primary" type="submit">提交提问</button>
+            <div class="sheet-tint flex flex-wrap items-center justify-between gap-3">
+              <p class="muted" style="max-width: 48ch;">
+                发送范围：提交后，你的问题与检索到的课程公共资料、个人笔记片段将发送至 DeepSeek 模型生成回答。
+              </p>
+              <button id="ask-submit" class="btn-primary" type="submit">提交提问</button>
+            </div>
           </form>
 
-          <section id="answer-card" class="card hidden space-y-4">
+          <section id="answer-card" class="sheet hidden space-y-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0">
-                <h2 class="section-h2">回答详情</h2>
+                <h2 class="section-h2">解答摘要</h2>
                 <p id="answer-question" class="muted mt-1"></p>
               </div>
               <div id="answer-badges" class="flex flex-wrap gap-3"></div>
             </div>
-            <p id="answer-body" class="body-copy whitespace-pre-wrap"></p>
+            <div id="answer-body" class="answer-prose whitespace-pre-wrap"></div>
             <p id="answer-meta" class="muted tabular-nums"></p>
             <div id="citations-wrap" class="hidden row-divider space-y-3">
-              <h3 class="section-h2">引用来源</h3>
+              <h3 class="section-h2">引用出处</h3>
               <ul id="citations-list" class="space-y-2"></ul>
             </div>
           </section>
         </div>
 
-        <div class="card space-y-4">
+        <aside class="sheet space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="section-h2">本次选课问答历史</h2>
-              <p class="muted mt-1">退课重选后将从新选课记录开始维护。</p>
+              <p class="muted mt-1">退课重选后将从新选课记录开始。</p>
             </div>
             <button id="refresh-history" class="btn-secondary" type="button">刷新</button>
           </div>
@@ -81,7 +85,7 @@
             <span id="page-info" class="muted tabular-nums"></span>
             <button id="next-page" class="btn-secondary" type="button">下一页</button>
           </nav>
-        </div>
+        </aside>
       </section>
     </main>
 
