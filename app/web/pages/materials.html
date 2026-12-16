@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>资料与笔记 · SeekCourse</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body class="min-h-screen">
+    <header id="nav"></header>
+
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 id="page-title" class="page-h1">课程资料与笔记</h1>
+          <p id="page-subtitle" class="muted mt-1">加载课程信息…</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a id="back-course" class="btn-secondary" href="/courses">课程详情</a>
+          <a id="go-questions" class="btn-primary hidden" href="/courses">课程问答</a>
+        </div>
+      </div>
+
+      <div id="error" class="alert-error hidden" role="alert"></div>
+      <div id="info" class="alert-info hidden"></div>
+
+      <section id="highlight-section" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="section-h2">引用定位资料</h2>
+          <button id="clear-highlight" class="btn-ghost" type="button">关闭定位</button>
+        </div>
+        <div id="highlight-card"></div>
+      </section>
+
+      <section id="upload-panel" class="card hidden space-y-4">
+        <div>
+          <h2 id="upload-heading" class="section-h2">上传资料</h2>
+          <p id="upload-hint" class="muted mt-1">
+            支持 UTF-8 编码的 .txt、.md 以及文本型 .pdf（单文件上限 5 MiB，最多 100 页）。
+          </p>
+        </div>
+        <form id="upload-form" class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="label" for="upload-title">资料标题</label>
+            <input id="upload-title" class="field" maxlength="120" required />
+          </div>
+          <div>
+            <label class="label" for="upload-file">选择文件</label>
+            <input
+              id="upload-file"
+              class="field"
+              type="file"
+              accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf"
+              required
+            />
+          </div>
+          <div class="md:col-span-2">
+            <button id="upload-submit" class="btn-primary" type="submit">上传并建立索引</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="filter-panel" class="card hidden">
+        <form id="filters" class="grid gap-4 md:grid-cols-[2fr_1fr_auto_auto] md:items-end">
+          <div>
+            <label class="label" for="filter-q">标题关键字</label>
+            <input id="filter-q" class="field" maxlength="100" placeholder="按标题搜索" />
+          </div>
+          <div>
+            <label class="label" for="filter-visibility">可见性筛选</label>
+            <select id="filter-visibility" class="field">
+              <option value="">全部可见资料</option>
+              <option value="public">公共资料</option>
+              <option value="private">个人笔记</option>
+            </select>
+          </div>
+          <button class="btn-primary" type="submit">筛选</button>
+          <button id="filter-reset" class="btn-secondary" type="button">重置</button>
+        </form>
+      </section>
+
+      <section id="material-list" class="grid gap-4 md:grid-cols-2"></section>
+
+      <section id="edit-panel" class="card hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="section-h2">编辑资料</h2>
+            <p id="edit-meta" class="muted mt-1 tabular-nums"></p>
+          </div>
+          <button id="edit-cancel" class="btn-ghost" type="button">取消</button>
+        </div>
+        <form id="edit-form" class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="label" for="edit-title">资料标题</label>
+            <input id="edit-title" class="field" maxlength="120" required />
+          </div>
+          <div>
+            <label class="label" for="edit-file">替换文件（可选，留空仅修改标题）</label>
+            <input
+              id="edit-file"
+              class="field"
+              type="file"
+              accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf"
+            />
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button id="edit-submit" class="btn-primary" type="submit">保存修改</button>
+          </div>
+        </form>
+      </section>
+
+      <nav id="pagination" class="hidden flex items-center justify-between" aria-label="分页">
+        <button id="prev-page" class="btn-secondary" type="button">上一页</button>
+        <span id="page-info" class="muted tabular-nums"></span>
+        <button id="next-page" class="btn-secondary" type="button">下一页</button>
+      </nav>
+    </main>
+
+    <script type="module" src="/static/materials.js"></script>
+  </body>
+</html>

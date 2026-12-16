@@ -9,30 +9,33 @@
   <body class="min-h-screen">
     <header id="nav"></header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+    <main class="mx-auto max-w-6xl space-y-6 px-4 py-8 enter-rise">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-bold text-slate-900">课程目录</h1>
-          <p class="muted mt-1">浏览课程，按名称或教师筛选。</p>
+          <h1 class="page-h1">课程目录</h1>
+          <p class="muted mt-1">按课程名称或授课教师检索全站课程，快速完成选课或管理。</p>
         </div>
         <a id="my-courses-link" class="btn-secondary hidden" href="/my-courses">我的课程</a>
       </div>
 
       <div id="error" class="alert-error hidden" role="alert"></div>
 
-      <section id="teacher-panel" class="card hidden">
-        <h2 class="text-lg font-semibold text-slate-900">新建课程</h2>
-        <form id="create-form" class="mt-4 grid gap-4 md:grid-cols-2">
-          <div class="md:col-span-2">
+      <section id="teacher-panel" class="card hidden space-y-4">
+        <div>
+          <h2 class="section-h2">开设新课程</h2>
+          <p class="muted mt-1">创建后即可在课程详情与资料工作台上传公共课件。</p>
+        </div>
+        <form id="create-form" class="grid gap-4 md:grid-cols-2">
+          <div>
             <label class="label" for="create-title">课程名称</label>
             <input id="create-title" class="field" maxlength="100" required />
           </div>
           <div>
-            <label class="label" for="create-capacity">容量</label>
+            <label class="label" for="create-capacity">选课容量</label>
             <input id="create-capacity" class="field" type="number" min="1" max="500" value="30" required />
           </div>
           <div class="md:col-span-2">
-            <label class="label" for="create-description">简介</label>
+            <label class="label" for="create-description">课程简介</label>
             <textarea id="create-description" class="field" rows="3" maxlength="2000"></textarea>
           </div>
           <div class="md:col-span-2">
@@ -45,11 +48,11 @@
         <form id="filters" class="grid gap-4 md:grid-cols-[2fr_1fr_auto_auto] md:items-end">
           <div>
             <label class="label" for="filter-q">课程名称</label>
-            <input id="filter-q" class="field" maxlength="100" placeholder="包含关键字" />
+            <input id="filter-q" class="field" maxlength="100" placeholder="输入课程关键字" />
           </div>
           <div>
             <label class="label" for="filter-teacher">教师 ID</label>
-            <input id="filter-teacher" class="field" inputmode="numeric" placeholder="精确匹配" />
+            <input id="filter-teacher" class="field" inputmode="numeric" placeholder="精确匹配 ID" />
           </div>
           <button class="btn-primary" type="submit">筛选</button>
           <button id="filter-reset" class="btn-secondary" type="button">重置</button>
@@ -60,7 +63,7 @@
 
       <nav class="flex items-center justify-between" aria-label="分页">
         <button id="prev-page" class="btn-secondary" type="button">上一页</button>
-        <span id="page-info" class="muted"></span>
+        <span id="page-info" class="muted tabular-nums"></span>
         <button id="next-page" class="btn-secondary" type="button">下一页</button>
       </nav>
     </main>

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .api import auth, courses, enrollments, health
+from .api import auth, courses, enrollments, health, materials, questions
 from .core.config import Settings, get_settings, set_settings
 from .core.db import Database, DatabaseNotConfigured, clear_database, set_database
 from .core.errors import (
@@ -59,6 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth.router, prefix="/api/v1")
     application.include_router(courses.router, prefix="/api/v1")
     application.include_router(enrollments.router, prefix="/api/v1")
+    application.include_router(materials.router, prefix="/api/v1")
+    application.include_router(questions.router, prefix="/api/v1")
     application.include_router(web_router)
     mount_static(application)
     return application

@@ -53,39 +53,49 @@ function enrollmentCard(enrollment) {
 
   return el(
     "article",
-    { className: "card flex flex-col gap-3" },
+    { className: "card card-interactive flex flex-col gap-3" },
     el(
       "div",
       { className: "flex items-start justify-between gap-3" },
       el(
         "div",
         { className: "min-w-0" },
-        el("h2", { className: "text-lg font-semibold text-slate-900", text: course.title }),
+        el("h2", { className: "section-h2", text: course.title }),
         el("p", {
-          className: "muted mt-1",
-          text: `教师：${course.teacher.display_name}（ID ${course.teacher.id}）`,
+          className: "muted mt-1 tabular-nums",
+          text: `${course.teacher.display_name} · 教师 ID ${course.teacher.id}`,
         }),
       ),
-      el("div", { className: "flex flex-wrap justify-end gap-2" }, [
+      el("div", { className: "flex flex-wrap justify-end gap-3" }, [
         badge("已选", "green"),
         badge(`剩余 ${course.remaining_capacity}`, "amber"),
       ]),
     ),
     el("p", {
-      className: "whitespace-pre-wrap text-sm text-slate-600",
+      className: "body-copy whitespace-pre-wrap",
       text: course.description || "暂无课程简介。",
     }),
     el("p", {
-      className: "muted",
+      className: "muted tabular-nums",
       text: `选课时间 ${formatTime(enrollment.created_at)} · 容量 ${course.capacity} · 已选 ${course.enrolled_count}`,
     }),
     el(
       "div",
-      { className: "mt-auto flex flex-wrap items-center gap-2" },
+      { className: "mt-auto flex flex-wrap items-center gap-2 row-divider" },
+      el("a", {
+        href: `/courses/${course.id}/questions`,
+        className: "btn-primary",
+        text: "课程问答",
+      }),
+      el("a", {
+        href: `/courses/${course.id}/materials`,
+        className: "btn-secondary",
+        text: "资料与笔记",
+      }),
       el("a", {
         href: `/courses/${course.id}`,
         className: "btn-secondary",
-        text: "课程详情",
+        text: "详情",
       }),
       withdraw,
     ),

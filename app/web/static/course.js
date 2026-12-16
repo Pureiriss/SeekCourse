@@ -86,6 +86,27 @@ function renderCourse() {
   } else {
     teacherActions.classList.add("hidden");
   }
+
+  const knowledgeLinks = document.getElementById("knowledge-links");
+  const materialsLink = document.getElementById("materials-link");
+  const questionsLink = document.getElementById("questions-link");
+  const canAccessMaterials = isOwner() || (user?.role === "student" && course.is_enrolled);
+  const canAccessQuestions = user?.role === "student" && course.is_enrolled;
+  if (canAccessMaterials) {
+    knowledgeLinks.classList.remove("hidden");
+    materialsLink.href = `/courses/${course.id}/materials`;
+    materialsLink.textContent = isOwner() ? "管理公共资料" : "资料与笔记";
+    materialsLink.classList.remove("hidden");
+  } else {
+    knowledgeLinks.classList.add("hidden");
+    materialsLink.classList.add("hidden");
+  }
+  if (canAccessQuestions) {
+    questionsLink.href = `/courses/${course.id}/questions`;
+    questionsLink.classList.remove("hidden");
+  } else {
+    questionsLink.classList.add("hidden");
+  }
 }
 
 async function loadCourse() {

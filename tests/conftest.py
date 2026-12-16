@@ -10,7 +10,11 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.core.db import Database, get_database
 from app.core.migrations import apply_migrations
-from app.core.ratelimit import login_limiter
+from app.core.ratelimit import (
+    login_limiter,
+    qa_concurrency_limiter,
+    upload_concurrency_limiter,
+)
 from app.main import create_app
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +60,8 @@ def client(application):
 @pytest.fixture(autouse=True)
 def reset_database(client):
     login_limiter.reset()
+    upload_concurrency_limiter.reset()
+    qa_concurrency_limiter.reset()
     database = get_database()
     with database.transaction() as connection, connection.cursor() as cursor:
         cursor.execute(

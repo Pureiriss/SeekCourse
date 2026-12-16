@@ -5,3 +5,7 @@ PyMySQL==1.2.4
 pylibseekdb==1.4.1.post3
 pwdlib[argon2]==0.4.2
 PyJWT==2.15.1
+python-multipart==0.0.34
+pypdf==5.9.0
+openai==1.109.1
+sentence-transformers==6.3.0

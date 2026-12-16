@@ -80,6 +80,41 @@ export async function apiFetch(path, options = {}) {
   return { response, data };
 }
 
+export async function downloadWithAuth(path, fallbackName = "download") {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const response = await fetch(path, { headers });
+  if (response.status === 401) {
+    clearSession();
+    window.location.replace("/");
+    throw new Error("登录已失效，请重新登录。");
+  }
+  if (!response.ok) {
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    const error = new Error(data?.error?.message || `下载失败（${response.status}）`);
+    error.code = data?.error?.code;
+    error.status = response.status;
+    throw error;
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fallbackName;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -107,7 +142,12 @@ export function el(tag, attrs = {}, ...children) {
 }
 
 export function badge(text, tone = "slate") {
-  return el("span", { className: `badge-${tone}`, text });
+  return el(
+    "span",
+    { className: `status-inline status-${tone}` },
+    el("span", { className: "status-dot", "aria-hidden": "true" }),
+    text,
+  );
 }
 
 export function setBusy(button, busy, text = "处理中…") {
@@ -162,6 +202,33 @@ async function editProfile(active) {
   }
 }
 
+function brandLogo() {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "26");
+  svg.setAttribute("height", "26");
+  svg.setAttribute("viewBox", "0 0 26 26");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("aria-hidden", "true");
+
+  const frame = document.createElementNS(svgNS, "rect");
+  frame.setAttribute("x", "1.5");
+  frame.setAttribute("y", "1.5");
+  frame.setAttribute("width", "23");
+  frame.setAttribute("height", "23");
+  frame.setAttribute("rx", "6");
+  frame.setAttribute("fill", "#1d4ed8");
+
+  const book = document.createElementNS(svgNS, "path");
+  book.setAttribute("d", "M7.5 8.5h5v9h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm6 0h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5v-9Z");
+  book.setAttribute("stroke", "#ffffff");
+  book.setAttribute("stroke-width", "1.6");
+  book.setAttribute("stroke-linejoin", "round");
+
+  svg.append(frame, book);
+  return svg;
+}
+
 export function renderNav(active = "") {
   const nav = document.getElementById("nav");
   if (!nav) return;
@@ -169,8 +236,8 @@ export function renderNav(active = "") {
 
   const brand = el(
     "a",
-    { href: user ? "/courses" : "/", className: "flex items-center gap-2 font-bold text-slate-900" },
-    el("span", { className: "grid h-8 w-8 place-items-center rounded-lg bg-sky-600 text-sm text-white" }, "S"),
+    { href: user ? "/courses" : "/", className: "brand-mark" },
+    brandLogo(),
     "SeekCourse",
   );
 
@@ -197,11 +264,11 @@ export function renderNav(active = "") {
       {
         type: "button",
         className: "nav-link",
-        title: "修改昵称",
+        title: "点击修改昵称",
         onclick: () => editProfile(active),
       },
       `${user.display_name}`,
-      el("span", { className: "ml-1 text-xs text-slate-400", text: roleLabel(user.role) }),
+      el("span", { className: "ml-1 muted", text: `· ${roleLabel(user.role)}` }),
     );
     links.append(profileButton);
     links.append(
@@ -219,7 +286,7 @@ export function renderNav(active = "") {
     links.append(el("a", { href: "/", className: "btn-primary", text: "登录" }));
   }
 
-  nav.className = "border-b border-slate-200 bg-white";
+  nav.className = "site-header";
   nav.replaceChildren(
     el(
       "div",
